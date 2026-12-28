@@ -1,39 +1,66 @@
-const AnalyticsRepository = require('../repositories/AnalyticsRepository');
+const AnalyticsService = require('../services/AnalyticsService');
 
 class AnalyticsController {
-  static async getSummary(req, res) {
+  static async getSummary(req, res, next) {
     try {
-      const summary = await AnalyticsRepository.getSummary();
-      res.json(summary);
+      const summary = await AnalyticsService.getSummary();
+      res.status(200).json(summary);
     } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch summary' });
+      next(error);
     }
   }
 
-  static async getVelocity(req, res) {
+  static async getVelocity(req, res, next) {
     try {
-      const velocity = await AnalyticsRepository.getSelectionVelocity();
-      res.json(velocity);
+      const velocity = await AnalyticsService.getVelocity();
+      res.status(200).json(velocity);
     } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch velocity' });
+      next(error);
     }
   }
 
-  static async getSocialIntel(req, res) {
+  static async getSocialIntel(req, res, next) {
     try {
-      const social = await AnalyticsRepository.getSocialIntel();
-      res.json(social);
+      const social = await AnalyticsService.getSocialIntel();
+      res.status(200).json(social);
     } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch social intel' });
+      next(error);
     }
   }
 
-  static async getProductVelocity(req, res) {
+  static async getProductVelocity(req, res, next) {
     try {
-      const productVelocity = await AnalyticsRepository.getProductVelocity();
-      res.json(productVelocity);
+      const productVelocity = await AnalyticsService.getProductVelocity();
+      res.status(200).json(productVelocity);
     } catch (error) {
-      res.status(500).json({ error: 'Failed to fetch product velocity' });
+      next(error);
+    }
+  }
+
+  static async getAvailableMonths(req, res, next) {
+    try {
+      const months = await AnalyticsService.getAvailableMonths();
+      res.status(200).json(months);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async getMonthlyReport(req, res, next) {
+    try {
+      const report = await AnalyticsService.getMonthlyReport(req.query);
+      res.status(200).json(report);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async getWeeklyReport(req, res, next) {
+    try {
+      const report = await AnalyticsService.getWeeklyReport(req.query);
+      res.status(200).json(report);
+    } catch (error) {
+      next(error);
     }
   }
 }

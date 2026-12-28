@@ -1,14 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const db = require('../config/db');
+const CategoryController = require('../controllers/CategoryController');
+const { authenticate } = require('../middlewares/authMiddleware');
 
-router.get('/', async (req, res) => {
-    try {
-        const [rows] = await db.query('SELECT * FROM categories');
-        res.status(200).json(rows);
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+router.get('/', CategoryController.getAll);
+router.post('/', authenticate, CategoryController.create);
+router.put('/:id', authenticate, CategoryController.update);
+router.delete('/:id', authenticate, CategoryController.delete);
+router.patch('/:id/restore', authenticate, CategoryController.restore);
 
 module.exports = router;

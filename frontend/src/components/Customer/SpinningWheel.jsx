@@ -30,7 +30,8 @@ const SpinningWheel = ({ onComplete, isManager }) => {
     });
 
     const winningReward = rewards[stopIdx];
-    setResult(winningReward);
+    const promoCode = `SHK-${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
+    setResult({ ...winningReward, code: promoCode });
     setIsSpinning(false);
 
     confetti({
@@ -174,7 +175,7 @@ const SpinningWheel = ({ onComplete, isManager }) => {
           <p className="text-xs font-black text-gold mb-4 tracking-[0.3em] uppercase">WINNER REVEALED</p>
           <h3 className="text-5xl font-black text-white mb-6 uppercase tracking-tighter leading-none">{result.label}</h3>
           <div className="bg-white/5 border border-gold/30 p-6 rounded-3xl font-mono text-3xl font-black tracking-[0.2em] mb-8 w-full text-center text-gold shadow-inner">
-            SHK-{Math.random().toString(36).substr(2, 5).toUpperCase()}
+            {result.code}
           </div>
           <p className="text-xs text-gray-400 mb-8 px-8 font-bold tracking-wider leading-relaxed">Present this signature code on your next visit to reclaim your premium reward.</p>
           <button

@@ -1,5 +1,6 @@
+const path = require('path');
 const mysql = require('mysql2/promise');
-require('dotenv').config({ path: '../../.env' });
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
 async function testConnection() {
     console.log('Testing connection with:');

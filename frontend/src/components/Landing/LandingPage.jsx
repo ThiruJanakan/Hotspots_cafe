@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useScroll, useTransform, useSpring, useInView } from 'framer-motion';
-import { ChevronRight, Star, ArrowRight, MessageSquareHeart, ShieldCheck, Coffee, Play, Info, MapPin, Clock } from 'lucide-react';
+import { ArrowRight, MessageSquareHeart, Coffee, Play } from 'lucide-react';
+import { apiRequest, formatCurrency } from '../../utils/api';
+
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=800&q=80';
 
 const Instagram = ({ size = 24, ...props }) => (
   <svg
@@ -21,7 +24,6 @@ const Instagram = ({ size = 24, ...props }) => (
   </svg>
 );
 
-// --- Animated Counter ---
 const Counter = ({ value, duration = 2 }) => {
   const [count, setCount] = useState(0);
   const ref = useRef(null);
@@ -30,27 +32,29 @@ const Counter = ({ value, duration = 2 }) => {
   useEffect(() => {
     if (isInView) {
       let start = 0;
-      const end = parseInt(value);
+      const end = Math.max(parseInt(value, 10) || 1, 1);
       const totalMiliseconds = duration * 1000;
-      const incrementTime = totalMiliseconds / end;
+      const incrementTime = Math.max(Math.floor(totalMiliseconds / end), 20);
 
-      let timer = setInterval(() => {
+      const timer = setInterval(() => {
         start += 1;
         setCount(start);
-        if (start === end) clearInterval(timer);
+        if (start >= end) clearInterval(timer);
       }, incrementTime);
+
+      return () => clearInterval(timer);
     }
   }, [value, duration, isInView]);
 
   return <span ref={ref}>{count}</span>;
 };
 
-// --- premium Menu Card ---
 const MenuCard = ({ shake, index }) => {
   const cardRef = useRef(null);
+  const [imgSrc, setImgSrc] = useState(shake.image_url || FALLBACK_IMAGE);
   const { scrollYProgress } = useScroll({
     target: cardRef,
-    offset: ["start end", "end start"]
+    offset: ['start end', 'end start']
   });
 
   const y = useTransform(scrollYProgress, [0, 1], [0, index % 2 === 0 ? -50 : 50]);
@@ -65,7 +69,8 @@ const MenuCard = ({ shake, index }) => {
     >
       <div className="absolute inset-0 overflow-hidden">
         <motion.img
-          src={shake.image_url}
+          src={imgSrc}
+          onError={() => setImgSrc(FALLBACK_IMAGE)}
           alt={shake.name}
           className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 brightness-75 group-hover:brightness-90"
         />
@@ -73,16 +78,18 @@ const MenuCard = ({ shake, index }) => {
       </div>
 
       <div className="absolute bottom-0 inset-x-0 p-8 transform transition-transform duration-500">
-        <div className="flex justify-between items-end mb-4">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-gold mb-2 block">Premium Blend</span>
-            <h4 className="text-3xl font-serif text-white leading-none italic">{shake.name}</h4>
+        <div className="flex justify-between items-end mb-4 gap-3">
+          <div className="text-left">
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-gold mb-2 block">
+              {shake.category_name || 'Premium Blend'}
+            </span>
+            <h4 className="text-2xl font-serif text-white leading-tight italic">{shake.name}</h4>
           </div>
-          <div className="bg-gold/10 backdrop-blur-md px-4 py-2 rounded-full border border-gold/30">
-            <span className="text-gold font-bold">${shake.price.toFixed(2)}</span>
+          <div className="bg-gold/10 backdrop-blur-md px-4 py-2 rounded-full border border-gold/30 shrink-0">
+            <span className="text-gold font-bold">{formatCurrency(shake.price, 0)}</span>
           </div>
         </div>
-        <p className="text-white/60 text-xs uppercase tracking-widest font-medium leading-relaxed opacity-0 group-hover:opacity-100 transition-opacity duration-500 line-clamp-2">
+        <p className="text-white/60 text-xs uppercase tracking-widest font-medium leading-relaxed opacity-0 group-hover:opacity-100 transition-opacity duration-500 line-clamp-2 text-left">
           {shake.description}
         </p>
       </div>
@@ -101,12 +108,12 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
 
   const { scrollYProgress } = useScroll();
   const smoothY = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
+  const heroBgY = useTransform(smoothY, [0, 0.3], [0, 200]);
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/products');
-        const data = await response.json();
+        const data = await apiRequest('/products?type=sellable&availableOnly=true', { auth: false });
         if (Array.isArray(data)) setProducts(data.slice(0, 8));
       } catch (error) {
         console.error('Error fetching products:', error);
@@ -123,10 +130,12 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
 
   return (
     <div ref={containerRef} className="bg-black text-white selection:bg-gold selection:text-black noise-bg">
-
       {/* 1. Navbar */}
-      <nav className={`fixed top-0 inset-x-0 z-[100] transition-all duration-700 ${isScrolled ? 'py-4 glass-navbar' : 'py-10 bg-transparent'
-        }`}>
+      <nav
+        className={`fixed top-0 inset-x-0 z-[100] transition-all duration-700 ${
+          isScrolled ? 'py-4 glass-navbar' : 'py-10 bg-transparent'
+        }`}
+      >
         <div className="max-w-[1600px] mx-auto px-8 md:px-16 flex justify-between items-center">
           <motion.div
             initial={{ opacity: 0, x: -20 }}
@@ -161,18 +170,15 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
 
       {/* 2. Hero Section */}
       <section className="relative h-screen flex items-center justify-center pt-20 overflow-hidden">
-        {/* Background Parallax */}
-        <motion.div
-          style={{ y: useTransform(smoothY, [0, 0.3], [0, 200]) }}
-          className="absolute inset-0 z-0"
-        >
-          {products.length > 0 && (
-            <img
-              src={products[4]?.image_url || products[0]?.image_url}
-              className="w-full h-full object-cover opacity-30 brightness-[0.2] scale-110"
-              alt="Hero Backdrop"
-            />
-          )}
+        <motion.div style={{ y: heroBgY }} className="absolute inset-0 z-0">
+          <img
+            src={products[4]?.image_url || products[0]?.image_url || FALLBACK_IMAGE}
+            onError={(e) => {
+              e.currentTarget.src = FALLBACK_IMAGE;
+            }}
+            className="w-full h-full object-cover opacity-30 brightness-[0.2] scale-110"
+            alt="Hero Backdrop"
+          />
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black" />
         </motion.div>
 
@@ -204,7 +210,7 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
             className="flex flex-col items-center gap-12 pt-12"
           >
             <button
-              onClick={() => document.getElementById('menu').scrollIntoView({ behavior: 'smooth' })}
+              onClick={() => document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' })}
               className="btn-gold group flex items-center gap-4"
             >
               Explore Selection <ArrowRight size={20} className="group-hover:translate-x-2 transition-transform" />
@@ -217,7 +223,6 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
           </motion.div>
         </div>
 
-        {/* Scroll Indicator */}
         <motion.div
           animate={{ y: [0, 10, 0] }}
           transition={{ repeat: Infinity, duration: 2 }}
@@ -258,7 +263,7 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
             </motion.p>
           </div>
 
-          <div className="selection-grid">
+          <div className="selection-grid w-full">
             {products.map((shake, index) => (
               <MenuCard key={shake.id} shake={shake} index={index} />
             ))}
@@ -278,9 +283,14 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
             whileInView={{ opacity: 1, scale: 1 }}
             className="w-full md:w-1/2 aspect-square rounded-[60px] overflow-hidden relative"
           >
-            {products.length > 0 && (
-              <img src={products[1]?.image_url} className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-1000" alt="Process" />
-            )}
+            <img
+              src={products[1]?.image_url || FALLBACK_IMAGE}
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_IMAGE;
+              }}
+              className="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-1000"
+              alt="Process"
+            />
             <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
               <motion.button
                 whileHover={{ scale: 1.1 }}
@@ -301,8 +311,10 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
             </p>
             <div className="grid grid-cols-1 gap-12 pt-8">
               <div>
-                <p className="text-5xl font-serif text-gold mb-2 italic"><Counter value="12" /></p>
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Custom Recipes</p>
+                <p className="text-5xl font-serif text-gold mb-2 italic">
+                  <Counter value={products.length || 12} />
+                </p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-white/40">Signature Creations</p>
               </div>
             </div>
           </div>
@@ -315,14 +327,13 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
           <div className="bg-black border border-white/5 rounded-[80px] p-12 md:p-32 text-center relative overflow-hidden flex flex-col items-center">
             <div className="absolute inset-0 bg-gradient-to-br from-gold/10 via-transparent to-transparent opacity-50" />
             <MessageSquareHeart size={80} className="mb-12 text-gold gold-glow relative z-10" />
-            <h2 className="text-6xl md:text-[120px] font-serif italic font-black uppercase tracking-tighter mb-12 leading-none relative z-10">VIP Access</h2>
+            <h2 className="text-6xl md:text-[120px] font-serif italic font-black uppercase tracking-tighter mb-12 leading-none relative z-10">
+              VIP Access
+            </h2>
             <p className="max-w-xl text-white/50 text-[11px] font-black uppercase tracking-[0.5em] mb-20 leading-relaxed relative z-10">
               Join our digital guestbook to unlock secret menu creations and priority lounge access.
             </p>
-            <button
-              onClick={onFeedback}
-              className="btn-gold px-16 py-6 text-sm relative z-10"
-            >
+            <button onClick={onFeedback} className="btn-gold px-16 py-6 text-sm relative z-10">
               Enter The Club
             </button>
           </div>
@@ -333,34 +344,32 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
       <footer id="location" className="bg-black pt-40 pb-20 px-8 border-t border-white/5">
         <div className="max-w-4xl mx-auto text-center">
           <div className="flex flex-col items-center space-y-20 mb-32">
-
-            {/* Branding Column */}
             <div className="space-y-8 flex flex-col items-center">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-gold rounded-2xl flex items-center justify-center font-black text-black">MS</div>
-                <span className="text-3xl font-serif font-black uppercase tracking-tighter italic text-white leading-none">Mr. Shakers Bar</span>
+                <span className="text-3xl font-serif font-black uppercase tracking-tighter italic text-white leading-none">
+                  Mr. Shakers Bar
+                </span>
               </div>
               <p className="text-white/50 text-base max-w-sm leading-relaxed">
                 North's premier liquid sanctuary. Crafted with uncompromising standards for those who seek the extraordinary.
               </p>
               <div className="flex gap-8 pt-4">
-                <motion.a whileHover={{ y: -5, color: '#c5a059' }} href="#" className="text-white/40 transition-colors">
+                <motion.a whileHover={{ y: -5, color: '#c5a059' }} href="#location" className="text-white/40 transition-colors">
                   <Instagram size={24} />
                 </motion.a>
-                <motion.a whileHover={{ y: -5, color: '#c5a059' }} href="#" className="text-white/40 transition-colors">
+                <motion.a whileHover={{ y: -5, color: '#c5a059' }} href="#experience" className="text-white/40 transition-colors">
                   <Play size={24} />
                 </motion.a>
               </div>
             </div>
-
-
           </div>
 
           <div className="flex flex-col md:flex-row justify-between items-center gap-12 pt-12 border-t border-white/5 opacity-40">
             <span className="text-[8px] font-black uppercase tracking-[0.6em]">Premium Liquid Experience</span>
             <div className="flex gap-12 text-[8px] font-black uppercase tracking-[0.4em]">
-              <a href="#" className="hover:text-gold transition-colors">Privacy</a>
-              <a href="#" className="hover:text-gold transition-colors">Terms</a>
+              <a href="#location" className="hover:text-gold transition-colors">Privacy</a>
+              <a href="#location" className="hover:text-gold transition-colors">Terms</a>
             </div>
           </div>
         </div>
@@ -372,10 +381,10 @@ const LandingPage = ({ onAdminLogin, onFeedback }) => {
         whileTap={{ scale: 0.9 }}
         onClick={onFeedback}
         className="fixed bottom-12 right-12 z-[110] w-20 h-20 bg-gold-vibrant text-black rounded-3xl flex items-center justify-center shadow-[0_20px_50px_rgba(238,193,112,0.5)] gold-glow"
+        aria-label="Leave Feedback"
       >
         <MessageSquareHeart size={32} />
       </motion.button>
-
     </div>
   );
 };
