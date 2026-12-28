@@ -1,20 +1,17 @@
-const path = require('path');
 const mysql = require('mysql2/promise');
-require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+const { buildDbConfig } = require('./dbConfig');
 
 async function testConnection() {
+    const dbConfig = buildDbConfig({ pooled: false });
     console.log('Testing connection with:');
-    console.log('Host:', process.env.DB_HOST);
-    console.log('User:', process.env.DB_USER);
-    console.log('Database:', process.env.DB_NAME);
+    console.log('Host:', dbConfig.host);
+    console.log('Port:', dbConfig.port);
+    console.log('User:', dbConfig.user);
+    console.log('Database:', dbConfig.database);
+    console.log('SSL:', Boolean(dbConfig.ssl));
 
     try {
-        const connection = await mysql.createConnection({
-            host: process.env.DB_HOST,
-            user: process.env.DB_USER,
-            password: process.env.DB_PASSWORD,
-            database: process.env.DB_NAME
-        });
+        const connection = await mysql.createConnection(dbConfig);
         console.log('✅ Connection successful!');
         await connection.end();
     } catch (error) {

@@ -14,7 +14,13 @@ const { notFoundHandler, errorHandler } = require('./middlewares/errorMiddleware
 
 const app = express();
 
-app.use(cors());
+app.set('trust proxy', 1);
+
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean)
+  : null;
+
+app.use(cors(allowedOrigins ? { origin: allowedOrigins } : undefined));
 app.use(express.json({ limit: '1mb' }));
 
 // API Routes (Consistent Route -> Controller -> Service -> Repository architecture)
@@ -27,10 +33,12 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/feedback', feedbackRoutes);
 
-// Health Check
-app.get('/health', (req, res) => {
+// Health Check (mounted under /api/health for Vercel Services rewrite and /health for direct local checks)
+const healthHandler = (req, res) => {
   res.status(200).json({ status: 'OK', message: 'Backend is running' });
-});
+};
+app.get('/api/health', healthHandler);
+app.get('/health', healthHandler);
 
 // 404 & Centralized Error Handling
 app.use(notFoundHandler);
