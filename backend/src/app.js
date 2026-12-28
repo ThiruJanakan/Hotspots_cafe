@@ -1,6 +1,16 @@
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
+
+const isDeployedOnVercel = Boolean(process.env.VERCEL) && process.env.VERCEL_ENV !== 'development';
+
+if (!isDeployedOnVercel) {
+  require('dotenv').config();
+}
+
+const db = require('./config/db');
+const { assertVercelDatabaseConfigured } = require('./config/dbConfig');
+const { ensureSchemaOnce } = require('./config/migrate');
+const { assertAuthConfig } = require('./utils/auth');
 
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
@@ -23,6 +33,34 @@ const allowedOrigins = process.env.CORS_ORIGIN
 app.use(cors(allowedOrigins ? { origin: allowedOrigins } : undefined));
 app.use(express.json({ limit: '1mb' }));
 
+// Health Check (verifies Vercel DB config, auth secret, DB connection, and schema readiness)
+const healthHandler = async (req, res, next) => {
+  try {
+    assertVercelDatabaseConfigured();
+    assertAuthConfig();
+    await db.query('SELECT 1');
+    await ensureSchemaOnce();
+    res.status(200).json({ status: 'OK', database: 'connected', message: 'Backend is running' });
+  } catch (error) {
+    next(error);
+  }
+};
+app.get('/api/health', healthHandler);
+app.get('/health', healthHandler);
+
+// Ensure database config & schema are initialized once per process before handling API traffic
+const ensureDatabaseReady = async (req, res, next) => {
+  try {
+    assertVercelDatabaseConfigured();
+    await ensureSchemaOnce();
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
+app.use('/api', ensureDatabaseReady);
+
 // API Routes (Consistent Route -> Controller -> Service -> Repository architecture)
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
@@ -32,13 +70,6 @@ app.use('/api/purchases', purchaseRoutes);
 app.use('/api/expenses', expenseRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/feedback', feedbackRoutes);
-
-// Health Check (mounted under /api/health for Vercel Services rewrite and /health for direct local checks)
-const healthHandler = (req, res) => {
-  res.status(200).json({ status: 'OK', message: 'Backend is running' });
-};
-app.get('/api/health', healthHandler);
-app.get('/health', healthHandler);
 
 // 404 & Centralized Error Handling
 app.use(notFoundHandler);

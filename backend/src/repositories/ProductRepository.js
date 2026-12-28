@@ -34,7 +34,7 @@ class ProductRepository {
     }
 
     if (search) {
-      conditions.push('(LOWER(p.name) LIKE LOWER(?) OR LOWER(COALESCE(p.sku, "")) LIKE LOWER(?) OR LOWER(COALESCE(c.name, "")) LIKE LOWER(?))');
+      conditions.push("(LOWER(p.name) LIKE LOWER(?) OR LOWER(COALESCE(p.sku, '')) LIKE LOWER(?) OR LOWER(COALESCE(c.name, '')) LIKE LOWER(?))");
       const term = `%${search}%`;
       params.push(term, term, term);
     }

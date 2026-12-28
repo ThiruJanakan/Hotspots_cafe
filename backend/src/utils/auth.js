@@ -1,15 +1,25 @@
 const crypto = require('crypto');
+const AppError = require('./AppError');
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 16) {
     if (process.env.NODE_ENV === 'production') {
-      throw new Error('JWT_SECRET must be set with at least 16 characters in production');
+      throw new AppError(
+        500,
+        'Server JWT_SECRET is missing or too short (minimum 16 characters) in environment variables.',
+        null,
+        'JWT_SECRET_MISSING'
+      );
     }
     return 'mr_shakers_dev_fallback_secret_key_2026';
   }
   return secret;
 };
+
+function assertAuthConfig() {
+  return getSecret();
+}
 
 const base64UrlEncode = (input) => {
   const buffer = Buffer.isBuffer(input) ? input : Buffer.from(JSON.stringify(input), 'utf8');
@@ -112,5 +122,6 @@ module.exports = {
   hashPassword,
   verifyPassword,
   signToken,
-  verifyToken
+  verifyToken,
+  assertAuthConfig
 };

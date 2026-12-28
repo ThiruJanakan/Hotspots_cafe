@@ -27,7 +27,7 @@ class ExpenseRepository {
       params.push(category);
     }
     if (search) {
-      conditions.push('(LOWER(e.title) LIKE LOWER(?) OR LOWER(COALESCE(e.vendor, "")) LIKE LOWER(?) OR LOWER(e.category) LIKE LOWER(?))');
+      conditions.push("(LOWER(e.title) LIKE LOWER(?) OR LOWER(COALESCE(e.vendor, '')) LIKE LOWER(?) OR LOWER(e.category) LIKE LOWER(?))");
       const term = `%${search}%`;
       params.push(term, term, term);
     }

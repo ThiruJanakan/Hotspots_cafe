@@ -27,7 +27,7 @@ class PurchaseRepository {
       params.push(category);
     }
     if (search) {
-      conditions.push('(LOWER(p.item_name) LIKE LOWER(?) OR LOWER(COALESCE(p.supplier_name, "")) LIKE LOWER(?) OR LOWER(p.category) LIKE LOWER(?))');
+      conditions.push("(LOWER(p.item_name) LIKE LOWER(?) OR LOWER(COALESCE(p.supplier_name, '')) LIKE LOWER(?) OR LOWER(p.category) LIKE LOWER(?))");
       const term = `%${search}%`;
       params.push(term, term, term);
     }

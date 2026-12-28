@@ -1,6 +1,14 @@
 const mysql = require('mysql2/promise');
-const { buildDbConfig } = require('./dbConfig');
+const { getDbClient, buildDbConfig, buildPostgresConfig } = require('./dbConfig');
+const { createPgAdapter } = require('./pgAdapter');
 
-const pool = mysql.createPool(buildDbConfig({ pooled: true }));
+const activeClient = getDbClient();
 
-module.exports = pool;
+const db =
+  activeClient === 'postgres'
+    ? createPgAdapter(buildPostgresConfig())
+    : mysql.createPool(buildDbConfig({ pooled: true }));
+
+db.dialect = activeClient;
+
+module.exports = db;
