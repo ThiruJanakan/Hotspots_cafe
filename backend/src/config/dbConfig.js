@@ -110,7 +110,7 @@ function buildPostgresConfig() {
       database: parsed.pathname.replace(/^\//, '') || 'postgres',
       ssl: isLocal || sslDisabled ? false : { rejectUnauthorized },
       max: Number(process.env.DB_POOL_LIMIT) || defaultLimit,
-      connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS) || 8000,
+      connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS) || 4500,
       idleTimeoutMillis: 30000
     };
   }
@@ -127,7 +127,7 @@ function buildPostgresConfig() {
     database: process.env.DB_NAME || 'postgres',
     ssl: isLocal || sslDisabled ? false : { rejectUnauthorized },
     max: Number(process.env.DB_POOL_LIMIT) || defaultLimit,
-    connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS) || 8000,
+    connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS) || 4500,
     idleTimeoutMillis: 30000
   };
 }
