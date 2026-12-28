@@ -77,13 +77,13 @@ const FeedbackForm = ({ onCancel, onSubmitted }) => {
   }
 
   return (
-    <div className="min-h-screen bg-black/95 py-12 px-4 flex items-center justify-center relative">
+    <div className="min-h-screen bg-slate-100 py-12 px-4 flex items-center justify-center relative">
       {onCancel && (
         <button
           onClick={onCancel}
-          className="absolute top-8 left-8 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-white/40 hover:text-gold-vibrant transition-colors"
+          className="absolute top-6 left-6 flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3.5 py-2 rounded-lg shadow-2xs"
         >
-          <ArrowLeft size={14} /> Back
+          <ArrowLeft size={14} /> Back to POS
         </button>
       )}
 

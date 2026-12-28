@@ -1,25 +1,57 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Lock, User, ShieldCheck, Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react';
-import { apiRequest, setAuthSession } from '../../utils/api';
+import React, { useState, useEffect } from 'react';
+import {
+  Lock,
+  User,
+  Eye,
+  EyeOff,
+  Loader2,
+  Store,
+  Wifi,
+  WifiOff,
+  ArrowRight
+} from 'lucide-react';
+import { apiRequest, setAuthSession, HEALTH_URL } from '../../utils/api';
+import { PWAInstallButton, OfflineBanner } from '../Common/PWAStatus';
 
-const Login = ({ onLogin, onBack }) => {
-  const [username, setUsername] = useState('');
+const REMEMBERED_USER_KEY = 'mr_shakers_remembered_username';
+
+const Login = ({ onLogin }) => {
+  const [username, setUsername] = useState(() => localStorage.getItem(REMEMBERED_USER_KEY) || '');
   const [password, setPassword] = useState('');
+  const [rememberUsername, setRememberUsername] = useState(() => Boolean(localStorage.getItem(REMEMBERED_USER_KEY)));
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [serverStatus, setServerStatus] = useState('checking');
+
+  useEffect(() => {
+    let active = true;
+    const checkHealth = async () => {
+      try {
+        const res = await fetch(HEALTH_URL);
+        if (active) setServerStatus(res.ok ? 'online' : 'offline');
+      } catch {
+        if (active) setServerStatus('offline');
+      }
+    };
+    checkHealth();
+    const interval = setInterval(checkHealth, 10000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
 
   const validate = () => {
     const errs = {};
     if (!username.trim()) {
-      errs.username = 'Manager or staff username is required.';
+      errs.username = 'Username is required.';
     } else if (username.trim().length < 2) {
       errs.username = 'Username must be at least 2 characters.';
     }
     if (!password) {
-      errs.password = 'Security key is required.';
+      errs.password = 'Password is required.';
     }
     setFieldErrors(errs);
     return Object.keys(errs).length === 0;
@@ -32,165 +64,171 @@ const Login = ({ onLogin, onBack }) => {
 
     setIsSubmitting(true);
     try {
+      const cleanUser = username.trim();
       const data = await apiRequest('/auth/login', {
         method: 'POST',
         auth: false,
         body: {
-          username: username.trim(),
+          username: cleanUser,
           password
         }
       });
 
+      if (rememberUsername) {
+        localStorage.setItem(REMEMBERED_USER_KEY, cleanUser);
+      } else {
+        localStorage.removeItem(REMEMBERED_USER_KEY);
+      }
+
       setAuthSession(data.token, data.user);
       onLogin(data.user);
     } catch (err) {
-      setError(err.message || 'Authentication failed. Please check your credentials.');
+      setError(err.message || 'Invalid username or password.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-black relative overflow-hidden selection:bg-gold selection:text-black noise-bg font-sans py-12">
-      {/* 1. Back Button */}
-      <button
-        type="button"
-        onClick={onBack}
-        className="absolute top-8 left-8 md:top-12 md:left-12 z-50 flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.4em] text-white/40 hover:text-gold transition-all group"
-      >
-        <div className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center group-hover:border-gold/50 group-hover:bg-gold/5 transition-all">
-          <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+    <div className="min-h-screen w-full bg-slate-100 flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-[420px] mb-3 flex items-center justify-between gap-2">
+        <OfflineBanner />
+        <div className="ml-auto">
+          <PWAInstallButton />
         </div>
-        Back to Lounge
-      </button>
+      </div>
+      <div className="w-full max-w-[420px] bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden">
+        {/* Header */}
+        <div className="bg-slate-900 px-6 py-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0">
+              <Store size={20} />
+            </div>
+            <div>
+              <h1 className="text-base font-extrabold tracking-tight text-white leading-none">
+                MR. SHAKERS
+              </h1>
+              <p className="text-xs text-slate-400 mt-1">POS Login Portal</p>
+            </div>
+          </div>
 
-      {/* 2. Atmospheric Decorators */}
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-50">
-        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-gold/5 blur-[160px] rounded-full" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-gold/10 blur-[200px] rounded-full" />
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+              serverStatus === 'online'
+                ? 'bg-emerald-950/80 text-emerald-300 border-emerald-700/60'
+                : serverStatus === 'offline'
+                  ? 'bg-red-950/80 text-red-300 border-red-700/60'
+                  : 'bg-slate-800 text-slate-300 border-slate-700'
+            }`}
+          >
+            {serverStatus === 'online' ? <Wifi size={11} /> : <WifiOff size={11} />}
+            {serverStatus === 'online' ? 'Online' : serverStatus === 'offline' ? 'Offline' : '...'}
+          </span>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} noValidate className="p-6 sm:p-7 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Username
+            </label>
+            <div className="relative">
+              <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                autoComplete="username"
+                autoFocus
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  if (fieldErrors.username) setFieldErrors((p) => ({ ...p, username: '' }));
+                }}
+                placeholder="Enter username"
+                className={`w-full bg-slate-50 border ${
+                  fieldErrors.username
+                    ? 'border-red-500 focus:ring-red-200'
+                    : 'border-slate-300 focus:ring-amber-200 focus:border-amber-500'
+                } rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition`}
+              />
+            </div>
+            {fieldErrors.username && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.username}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Password
+            </label>
+            <div className="relative">
+              <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }));
+                }}
+                placeholder="Enter password"
+                className={`w-full bg-slate-50 border ${
+                  fieldErrors.password
+                    ? 'border-red-500 focus:ring-red-200'
+                    : 'border-slate-300 focus:ring-amber-200 focus:border-amber-500'
+                } rounded-xl pl-10 pr-11 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+            {fieldErrors.password && (
+              <p className="text-xs text-red-600 font-medium mt-1">{fieldErrors.password}</p>
+            )}
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none pt-0.5">
+            <input
+              type="checkbox"
+              checked={rememberUsername}
+              onChange={(e) => setRememberUsername(e.target.checked)}
+              className="w-4 h-4 accent-amber-500 rounded"
+            />
+            Remember username
+          </label>
+
+          {error && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-xs font-medium px-3.5 py-2.5 rounded-xl">
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shadow-xs"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 size={16} className="animate-spin" />
+                Signing In...
+              </>
+            ) : (
+              <>
+                Sign In <ArrowRight size={16} />
+              </>
+            )}
+          </button>
+        </form>
       </div>
 
-      {/* 3. Login Card */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-full max-w-lg mx-6 relative z-10"
-      >
-        <div className="glass-card p-10 md:p-16 rounded-[56px] border border-white/10 shadow-[0_40px_100px_rgba(0,0,0,0.8)] relative overflow-hidden">
-          <div className="flex flex-col items-center mb-12 text-center relative z-10">
-            <motion.div
-              whileHover={{ rotate: 12, scale: 1.08 }}
-              className="w-20 h-20 bg-gold-vibrant rounded-[28px] flex items-center justify-center shadow-[0_20px_50px_rgba(197,160,89,0.3)] mb-8 gold-glow"
-            >
-              <ShieldCheck size={40} className="text-black" />
-            </motion.div>
-
-            <h1 className="text-4xl md:text-5xl font-serif font-black tracking-tighter text-white mb-3 uppercase italic">
-              Access <span className="text-gold-vibrant not-italic">Vault.</span>
-            </h1>
-            <p className="text-white/30 font-black uppercase tracking-[0.5em] text-[9px]">
-              Management Portal • Authorized Personnel
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} noValidate className="space-y-7 relative z-10">
-            <div className="space-y-2.5">
-              <label className="text-[10px] font-black text-white/50 uppercase tracking-[0.35em] ml-2 block">
-                Portal Username
-              </label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none text-white/25 group-focus-within:text-gold-vibrant transition-colors">
-                  <User size={18} />
-                </div>
-                <input
-                  type="text"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => {
-                    setUsername(e.target.value);
-                    if (fieldErrors.username) setFieldErrors((p) => ({ ...p, username: '' }));
-                  }}
-                  className={`w-full bg-white/[0.03] border ${
-                    fieldErrors.username ? 'border-red-500/60' : 'border-white/10'
-                  } text-white pl-16 pr-6 py-4 rounded-2xl focus:outline-none focus:border-gold-vibrant/50 focus:bg-white/[0.05] transition-all font-medium placeholder:text-white/20`}
-                  placeholder="Enter Portal ID"
-                />
-              </div>
-              {fieldErrors.username && (
-                <p className="text-[10px] text-red-400 font-semibold ml-2">{fieldErrors.username}</p>
-              )}
-            </div>
-
-            <div className="space-y-2.5">
-              <label className="text-[10px] font-black text-white/50 uppercase tracking-[0.35em] ml-2 block">
-                Security Key
-              </label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none text-white/25 group-focus-within:text-gold-vibrant transition-colors">
-                  <Lock size={18} />
-                </div>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: '' }));
-                  }}
-                  className={`w-full bg-white/[0.03] border ${
-                    fieldErrors.password ? 'border-red-500/60' : 'border-white/10'
-                  } text-white pl-16 pr-14 py-4 rounded-2xl focus:outline-none focus:border-gold-vibrant/50 focus:bg-white/[0.05] transition-all font-medium placeholder:text-white/20`}
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-5 flex items-center text-white/30 hover:text-gold-vibrant transition-colors"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-              {fieldErrors.password && (
-                <p className="text-[10px] text-red-400 font-semibold ml-2">{fieldErrors.password}</p>
-              )}
-            </div>
-
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="text-red-400 text-xs font-semibold text-center bg-red-500/10 py-3.5 px-4 rounded-2xl border border-red-500/20"
-              >
-                {error}
-              </motion.div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-5 bg-gold-vibrant text-black rounded-2xl font-black uppercase tracking-[0.3em] shadow-[0_20px_50px_rgba(238,193,112,0.3)] hover:brightness-110 active:scale-[0.99] transition-all text-[11px] mt-2 gold-glow flex items-center justify-center gap-3 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" />
-                  Verifying Credentials...
-                </>
-              ) : (
-                'Authorize Entry'
-              )}
-            </button>
-          </form>
-
-          <div className="mt-10 text-center space-y-3">
-            <div className="h-px w-12 bg-white/10 mx-auto" />
-            <p className="text-[8px] font-black text-white/25 uppercase tracking-[0.5em]">
-              Token-Authenticated Session • Scrypt Protected
-            </p>
-          </div>
-        </div>
-      </motion.div>
+      <p className="text-xs text-slate-400 mt-5">
+        Branch #01 • Authorized POS Access Only
+      </p>
     </div>
   );
 };

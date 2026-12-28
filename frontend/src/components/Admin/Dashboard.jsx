@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Star,
   DollarSign,
-  Activity,
+  ShoppingBag,
   TrendingUp,
-  Package,
-  BarChart3,
-  X,
-  Download,
-  RefreshCw,
   Receipt,
+  RefreshCw,
+  Download,
   AlertTriangle,
-  ArrowUpRight
+  ArrowUpRight,
+  Star,
+  X,
+  Package
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -35,10 +33,13 @@ const Dashboard = ({ onNavigate }) => {
     totalRevenue: 0,
     totalOrders: 0,
     totalExpenses: 0,
+    totalPurchases: 0,
+    totalOperatingExpenses: 0,
     netProfit: 0,
     todayRevenue: 0,
     todayOrders: 0,
     thisMonthRevenue: 0,
+    thisMonthOrders: 0,
     thisMonthProfit: 0,
     lowStockCount: 0,
     lowStockItems: []
@@ -62,7 +63,7 @@ const Dashboard = ({ onNavigate }) => {
         apiRequest('/analytics/summary'),
         apiRequest('/analytics/velocity'),
         apiRequest('/analytics/product-velocity'),
-        apiRequest('/orders?limit=15'),
+        apiRequest('/orders?limit=12'),
         apiRequest('/analytics/social'),
         apiRequest('/orders/daily-history')
       ]);
@@ -85,9 +86,9 @@ const Dashboard = ({ onNavigate }) => {
           }))
       );
 
-      if (isManual) notify.success('Dashboard metrics synchronized.');
+      if (isManual) notify.success('Dashboard metrics refreshed.');
     } catch (error) {
-      if (isManual) notify.error(error.message || 'Failed to refresh metrics.');
+      if (isManual) notify.error(error.message || 'Failed to refresh dashboard.');
     } finally {
       setLoading(false);
       setSyncing(false);
@@ -114,34 +115,28 @@ const Dashboard = ({ onNavigate }) => {
 
   const downloadProductIntelligencePDF = () => {
     const doc = new jsPDF();
-    doc.setFontSize(22);
-    doc.setTextColor(184, 150, 87);
-    doc.text('MR. SHAKERS', 14, 20);
-    doc.setFontSize(14);
+    doc.setFontSize(18);
+    doc.text('MR. SHAKERS — PRODUCT PERFORMANCE REPORT', 14, 20);
+    doc.setFontSize(9);
     doc.setTextColor(100);
-    doc.text('PRODUCT INTELLIGENCE AUDIT', 14, 30);
-    doc.setFontSize(10);
-    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 38);
-
-    const tableData = productVelocity.map((p) => [
-      p.name,
-      p.category,
-      formatCurrency(p.price, 0),
-      p.units_sold,
-      formatCurrency(p.revenue, 0)
-    ]);
+    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 27);
 
     autoTable(doc, {
-      startY: 45,
-      head: [['Product Asset', 'Category', 'Price', 'Units Sold', 'Revenue Impact']],
-      body: tableData,
+      startY: 34,
+      head: [['Item Name', 'Category', 'Sell Price', 'Units Sold', 'Revenue']],
+      body: productVelocity.map((p) => [
+        p.name,
+        p.category,
+        formatCurrency(p.price, 0),
+        p.units_sold,
+        formatCurrency(p.revenue, 0)
+      ]),
       theme: 'grid',
-      headStyles: { fillColor: [184, 150, 87], textColor: [0, 0, 0], fontStyle: 'bold' },
-      styles: { fontSize: 9, cellPadding: 4 },
-      columnStyles: { 3: { halign: 'center' }, 4: { halign: 'right' } }
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
+      styles: { fontSize: 9 }
     });
 
-    doc.save(`mr-shakers-product-intel-${getTodayDateStr()}.pdf`);
+    doc.save(`mr-shakers-product-performance-${getTodayDateStr()}.pdf`);
   };
 
   const downloadOrderLogsPDF = async () => {
@@ -149,53 +144,33 @@ const Dashboard = ({ onNavigate }) => {
     try {
       const detailedOrders = await apiRequest('/orders/detailed');
       const doc = new jsPDF();
-      doc.setFontSize(22);
-      doc.setTextColor(184, 150, 87);
-      doc.text('MR. SHAKERS', 14, 20);
-      doc.setFontSize(14);
+      doc.setFontSize(18);
+      doc.text('MR. SHAKERS — TRANSACTION AUDIT', 14, 20);
+      doc.setFontSize(9);
       doc.setTextColor(100);
-      doc.text('LIVE TRANSACTIONAL ARCHIVE (FULL AUDIT)', 14, 30);
-      doc.setFontSize(10);
-      doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 38);
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 27);
 
       const tableData = [];
       detailedOrders.forEach((order) => {
         tableData.push([
-          {
-            content: `ORDER #ORD-${String(order.id).padStart(3, '0')}`,
-            styles: { fontStyle: 'bold', fillColor: [245, 245, 245] }
-          },
-          {
-            content: order.order_date || new Date(order.created_at).toLocaleString(),
-            styles: { fillColor: [245, 245, 245] }
-          },
-          {
-            content: `Total: ${formatCurrency(order.total_price, 0)}`,
-            colSpan: 2,
-            styles: { fontStyle: 'bold', halign: 'right', fillColor: [245, 245, 245] }
-          }
+          { content: `#ORD-${String(order.id).padStart(3, '0')}`, styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
+          { content: `${order.order_date} (${order.payment_method})`, styles: { fillColor: [241, 245, 249] } },
+          { content: `Total: ${formatCurrency(order.total_price, 0)}`, colSpan: 2, styles: { fontStyle: 'bold', halign: 'right', fillColor: [241, 245, 249] } }
         ]);
-
         order.items.forEach((item) => {
           tableData.push([
             `  • ${item.name}`,
-            { content: item.quantity, styles: { halign: 'center' } },
-            { content: formatCurrency(item.unit_price, 0), styles: { halign: 'right' } },
-            { content: formatCurrency(item.quantity * item.unit_price, 0), styles: { halign: 'right' } }
+            `Qty: ${item.quantity}`,
+            formatCurrency(item.unit_price, 0),
+            formatCurrency(item.quantity * item.unit_price, 0)
           ]);
         });
       });
 
-      autoTable(doc, {
-        startY: 45,
-        body: tableData,
-        theme: 'plain',
-        styles: { fontSize: 9, cellPadding: 3 }
-      });
-
-      doc.save(`mr-shakers-order-logs-full-${getTodayDateStr()}.pdf`);
+      autoTable(doc, { startY: 34, body: tableData, theme: 'plain', styles: { fontSize: 8.5 } });
+      doc.save(`mr-shakers-orders-audit-${getTodayDateStr()}.pdf`);
     } catch (error) {
-      notify.error(error.message || 'Failed to generate audit PDF.');
+      notify.error(error.message || 'Failed to export order audit.');
     } finally {
       setDownloading(false);
     }
@@ -203,124 +178,97 @@ const Dashboard = ({ onNavigate }) => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full py-32">
-        <div className="text-[10px] font-black text-gold-vibrant animate-pulse uppercase tracking-[0.8em]">
-          Synchronizing Vault...
-        </div>
+      <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-sm text-slate-500">
+        Loading dashboard metrics...
       </div>
     );
   }
 
   const maxCategoryCount = Math.max(...categoryVelocity.map((v) => v.count), 1);
 
-  const stats = [
+  const cards = [
     {
-      label: 'TOTAL REVENUE',
+      label: 'Total Revenue',
       value: formatCurrency(summary.totalRevenue || 0, 0),
-      sub: `Today: ${formatCurrency(summary.todayRevenue || 0, 0)} • Month: ${formatCurrency(summary.thisMonthRevenue || 0, 0)}`,
-      icon: <DollarSign size={20} />,
-      color: 'text-white'
+      sub: `Today: ${formatCurrency(summary.todayRevenue || 0, 0)}  •  This Month: ${formatCurrency(summary.thisMonthRevenue || 0, 0)}`,
+      icon: DollarSign,
+      accent: 'bg-amber-50 text-amber-600'
     },
     {
-      label: 'TOTAL ORDERS',
+      label: 'Total Orders',
       value: summary.totalOrders || 0,
-      sub: `Today: ${summary.todayOrders || 0} • Month: ${summary.thisMonthOrders || 0}`,
-      icon: <Activity size={20} />,
-      color: 'text-white'
+      sub: `Today: ${summary.todayOrders || 0}  •  This Month: ${summary.thisMonthOrders || 0}`,
+      icon: ShoppingBag,
+      accent: 'bg-blue-50 text-blue-600'
     },
     {
-      label: 'TOTAL EXPENSES',
+      label: 'Total Expenses',
       value: formatCurrency(summary.totalExpenses || 0, 0),
-      sub: `Stock: ${formatCurrency(summary.totalPurchases || 0, 0)} • OpEx: ${formatCurrency(summary.totalOperatingExpenses || 0, 0)}`,
-      icon: <Receipt size={20} />,
-      color: 'text-red-400'
+      sub: `Stock: ${formatCurrency(summary.totalPurchases || 0, 0)}  •  OpEx: ${formatCurrency(summary.totalOperatingExpenses || 0, 0)}`,
+      icon: Receipt,
+      accent: 'bg-rose-50 text-rose-600'
     },
     {
-      label: 'NET PROFIT',
+      label: 'Net Profit',
       value: formatCurrency(summary.netProfit || 0, 0),
       sub: `This Month P&L: ${formatCurrency(summary.thisMonthProfit || 0, 0)}`,
-      icon: <TrendingUp size={20} />,
-      color: (summary.netProfit || 0) >= 0 ? 'text-emerald-400' : 'text-red-400'
+      icon: TrendingUp,
+      accent: (summary.netProfit || 0) >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600',
+      valueClass: (summary.netProfit || 0) >= 0 ? 'text-emerald-600' : 'text-red-600'
     }
   ];
 
-  const quickShortcuts = [
-    { id: 'pos', label: 'New Sale (POS)' },
-    { id: 'daily-sales', label: 'Daily Sales' },
-    { id: 'weekly-report', label: 'Weekly Report' },
-    { id: 'monthly-report', label: 'Monthly P&L' },
-    { id: 'purchases', label: 'Stock Purchases' },
-    { id: 'expenses', label: 'Expenses' },
-    { id: 'menu', label: 'Item Master' },
-    { id: 'reports', label: 'Report Center' }
-  ];
-
   return (
-    <div className="space-y-8 pb-20 max-w-[1600px] mx-auto">
-      {/* Header Intel */}
-      <div className="flex flex-wrap justify-between items-center gap-6 bg-white/5 p-8 rounded-[36px] border border-white/10 backdrop-blur-md">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gold-vibrant/10 rounded-lg border border-gold-vibrant/20">
-              <Activity className="text-gold-vibrant" size={18} />
-            </div>
-            <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.5em]">Executive Overview</span>
-          </div>
-          <h1 className="text-4xl md:text-5xl font-serif font-black italic text-white tracking-tighter leading-none uppercase">
-            Vault Intel.
-          </h1>
-          <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em]">
-            Real-time Sales, Stock, Expenses & Profit Intelligence
+    <div className="space-y-6">
+      {/* Top Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900">Store Overview &amp; Performance</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Live revenue, order activity, stock purchases, expenses, and product analytics
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate('pos')}
+              className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition"
+            >
+              Open Sales POS <ArrowUpRight size={14} />
+            </button>
+          )}
           <button
             onClick={downloadOrderLogsPDF}
             disabled={downloading}
-            className="px-5 py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black text-white/70 uppercase tracking-widest hover:bg-white/10 transition-all flex items-center gap-2 disabled:opacity-50"
+            className="px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
-            <Download size={14} /> {downloading ? 'Generating...' : 'Export Audit'}
+            <Download size={14} /> {downloading ? 'Generating...' : 'Export Audit PDF'}
           </button>
           <button
             onClick={() => fetchAnalytics(true)}
             disabled={syncing}
-            className="px-5 py-3 bg-gold-vibrant text-black rounded-2xl text-[10px] font-black uppercase tracking-widest gold-glow flex items-center gap-2 disabled:opacity-60"
+            className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
-            <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} /> Sync Hub
+            <RefreshCw size={14} className={syncing ? 'animate-spin' : ''} /> Refresh
           </button>
         </div>
       </div>
 
-      {/* Quick Action Shortcuts */}
-      {onNavigate && (
-        <div className="flex flex-wrap gap-2.5">
-          {quickShortcuts.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => onNavigate(s.id)}
-              className="px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10 text-[10px] font-black uppercase tracking-wider text-white/60 hover:text-gold-vibrant hover:border-gold-vibrant/40 transition-all flex items-center gap-1.5"
-            >
-              {s.label} <ArrowUpRight size={12} />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Low Stock Banner */}
+      {/* Low Stock Alert */}
       {summary.lowStockCount > 0 && (
-        <div className="glass-card p-5 rounded-[28px] border border-amber-500/30 bg-amber-500/[0.04] flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-amber-300 text-xs font-bold">
-            <AlertTriangle size={18} />
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-amber-900 text-xs font-medium">
+            <AlertTriangle size={17} className="text-amber-600 shrink-0" />
             <span>
-              <strong>{summary.lowStockCount}</strong> item(s) at or below minimum stock level:{' '}
+              <strong>{summary.lowStockCount} item(s)</strong> at or below minimum stock:{' '}
               {(summary.lowStockItems || []).map((i) => `${i.name} (${i.stock_quantity} ${i.unit})`).join(', ')}
             </span>
           </div>
           {onNavigate && (
             <button
-              onClick={() => onNavigate('purchases')}
-              className="px-4 py-2 rounded-xl bg-gold-vibrant text-black text-[10px] font-black uppercase tracking-wider"
+              onClick={() => onNavigate('expenses')}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700"
             >
               Restock Now
             </button>
@@ -328,160 +276,137 @@ const Dashboard = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* Primary Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
-        {stats.map((stat, i) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 }}
-            className="glass-card p-7 rounded-[32px] border border-white/10 relative overflow-hidden group"
-          >
-            <div className="absolute top-0 right-0 p-6 text-white/10 group-hover:text-gold-vibrant/30 transition-colors">
-              {stat.icon}
+      {/* KPI Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {cards.map((card) => (
+          <div key={card.label} className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{card.label}</span>
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${card.accent}`}>
+                <card.icon size={18} />
+              </div>
             </div>
-            <div className="space-y-3 relative z-10">
-              <span className="text-[9px] font-black text-white/40 tracking-[0.35em] uppercase block">
-                {stat.label}
-              </span>
-              <p className={`text-3xl md:text-4xl font-serif font-black italic tracking-tight leading-none ${stat.color}`}>
-                {stat.value}
-              </p>
-              <p className="text-[11px] text-white/40 font-semibold">{stat.sub}</p>
-            </div>
-          </motion.div>
+            <p className={`text-2xl font-bold tabular-nums ${card.valueClass || 'text-slate-900'}`}>
+              {card.value}
+            </p>
+            <p className="text-xs text-slate-500 mt-1.5">{card.sub}</p>
+          </div>
         ))}
       </div>
 
-      {/* Charts Row: Revenue vs Costs Trend + Category Velocity */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        <div className="glass-card p-8 rounded-[36px] border border-white/10">
-          <div className="mb-6">
-            <h2 className="text-xl font-serif font-black italic text-white uppercase flex items-center gap-2">
-              <TrendingUp className="text-gold-vibrant" size={18} />
-              Recent Sales vs Costs
-            </h2>
-            <p className="text-[10px] font-black text-white/25 uppercase tracking-[0.3em] mt-1">
-              Up to last 14 active days
-            </p>
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div className="xl:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Recent Daily Sales vs Costs</h2>
+              <p className="text-xs text-slate-500">Up to last 14 active days</p>
+            </div>
+            {onNavigate && (
+              <button
+                onClick={() => onNavigate('history')}
+                className="text-xs font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1"
+              >
+                Full History <ArrowUpRight size={13} />
+              </button>
+            )}
           </div>
           {dailyTrend.length === 0 ? (
-            <p className="text-xs text-white/35 py-20 text-center">No daily sales history recorded yet.</p>
+            <p className="py-20 text-center text-xs text-slate-400">No daily activity recorded yet.</p>
           ) : (
-            <div className="w-full h-[250px]">
+            <div className="w-full h-[240px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dailyTrend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="date" stroke="rgba(255,255,255,0.4)" fontSize={11} />
-                  <YAxis stroke="rgba(255,255,255,0.4)" fontSize={11} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="date" stroke="#64748b" fontSize={11} />
+                  <YAxis stroke="#64748b" fontSize={11} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0c0c0c',
-                      borderColor: 'rgba(238,193,112,0.3)',
-                      borderRadius: '14px',
+                      backgroundColor: '#ffffff',
+                      borderColor: '#e2e8f0',
+                      borderRadius: '10px',
                       fontSize: '12px'
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Bar dataKey="sales" name="Net Sales (Rs.)" fill="#eec170" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="costs" name="Costs (Rs.)" fill="#ef4444" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="sales" name="Net Sales (Rs.)" fill="#d97706" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="costs" name="Costs (Rs.)" fill="#ef4444" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        <div className="glass-card p-8 rounded-[36px] border border-white/10">
-          <div className="mb-6">
-            <h2 className="text-xl font-serif font-black italic text-white uppercase flex items-center gap-2">
-              <BarChart3 className="text-gold-vibrant" size={18} />
-              Selection Velocity
-            </h2>
-            <p className="text-[10px] font-black text-white/25 uppercase tracking-[0.3em] mt-1">
-              Total Units Sold by Category
-            </p>
+        <div className="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
+          <div className="mb-4">
+            <h2 className="text-sm font-bold text-slate-900">Sales by Category</h2>
+            <p className="text-xs text-slate-500">Total units sold per menu category</p>
           </div>
-
-          <div className="h-[250px] w-full flex items-end gap-4 px-2">
-            {categoryVelocity.map((item, index) => (
-              <div key={item.category} className="flex-1 flex flex-col items-center gap-3 group">
-                <div className="relative w-full flex flex-col items-center justify-end h-[195px]">
-                  <motion.div
-                    initial={{ height: 0 }}
-                    animate={{ height: `${Math.max((item.count / maxCategoryCount) * 100, item.count > 0 ? 6 : 2)}%` }}
-                    className={`w-full max-w-[110px] rounded-xl relative gold-glow transition-all duration-500 ${
-                      index % 2 === 0 ? 'bg-gold-vibrant' : 'bg-[#8B7347]'
-                    }`}
-                  >
-                    <div className="absolute -top-9 left-1/2 -translate-x-1/2 bg-black border border-white/10 px-2.5 py-1 rounded-lg pointer-events-none">
-                      <span className="text-gold-vibrant font-black text-[10px] whitespace-nowrap">
-                        {item.count} units
-                      </span>
-                    </div>
-                  </motion.div>
+          <div className="space-y-4 pt-2">
+            {categoryVelocity.map((cat) => {
+              const pct = Math.round((cat.count / maxCategoryCount) * 100);
+              return (
+                <div key={cat.category} className="space-y-1.5">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-semibold text-slate-700">{cat.category}</span>
+                    <span className="font-bold text-slate-900 tabular-nums">{cat.count} units</span>
+                  </div>
+                  <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-amber-500 rounded-full transition-all"
+                      style={{ width: `${Math.max(pct, cat.count > 0 ? 4 : 0)}%` }}
+                    />
+                  </div>
                 </div>
-                <span className="text-[10px] font-black text-white/45 uppercase tracking-wider text-center w-full truncate italic">
-                  {item.category}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
 
       {/* Product Intelligence Table */}
-      <div className="glass-card p-8 md:p-10 rounded-[40px] border border-white/10 bg-black/40">
-        <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
-          <div>
-            <h2 className="text-2xl font-serif font-black italic text-white tracking-tighter uppercase flex items-center gap-3">
-              <Package className="text-gold-vibrant" size={20} />
-              Product Intelligence
-            </h2>
-            <p className="text-[10px] font-black text-white/25 uppercase tracking-[0.3em] mt-1">
-              Per-Product Performance Audit
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={downloadProductIntelligencePDF}
-              className="flex items-center gap-2 px-4 py-2 bg-gold-vibrant/10 border border-gold-vibrant/25 rounded-xl text-[10px] font-black text-gold-vibrant uppercase tracking-widest hover:bg-gold-vibrant/20 transition-all"
-            >
-              <Download size={12} /> Download Report
-            </button>
-            <div className="px-3 py-1.5 bg-gold-vibrant/10 border border-gold-vibrant/20 rounded-lg">
-              <span className="text-[9px] font-black text-gold-vibrant uppercase tracking-widest">
-                {productVelocity.length} Active Items
-              </span>
+      <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2">
+            <Package size={17} className="text-amber-600" />
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Product Performance</h2>
+              <p className="text-xs text-slate-500">{productVelocity.length} active sellable items</p>
             </div>
           </div>
+          <button
+            onClick={downloadProductIntelligencePDF}
+            className="px-3.5 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5"
+          >
+            <Download size={13} /> Download PDF
+          </button>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[10px] font-black text-white/30 uppercase tracking-[0.3em]">
-                <th className="pb-4">Product Asset</th>
-                <th className="pb-4">Category</th>
-                <th className="pb-4 text-right">Sell Price</th>
-                <th className="pb-4 text-center">Units Sold</th>
-                <th className="pb-4 text-right">Revenue Impact</th>
+              <tr className="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                <th className="py-2.5 pr-4 font-semibold">Item Name</th>
+                <th className="py-2.5 pr-4 font-semibold">Category</th>
+                <th className="py-2.5 pr-4 font-semibold text-right">Selling Price</th>
+                <th className="py-2.5 pr-4 font-semibold text-center">Units Sold</th>
+                <th className="py-2.5 font-semibold text-right">Total Revenue</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-slate-100">
               {productVelocity.map((product) => (
-                <tr key={product.id || product.name} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="py-4 font-bold text-white text-xs">{product.name}</td>
-                  <td className="py-4 text-[10px] font-black text-white/40 uppercase tracking-widest">
-                    {product.category}
+                <tr key={product.id || product.name} className="hover:bg-slate-50">
+                  <td className="py-3 pr-4 font-semibold text-slate-900">{product.name}</td>
+                  <td className="py-3 pr-4 text-slate-500">{product.category}</td>
+                  <td className="py-3 pr-4 text-right tabular-nums text-slate-700">
+                    {formatCurrency(product.price, 0)}
                   </td>
-                  <td className="py-4 text-right text-xs text-white/70">{formatCurrency(product.price, 0)}</td>
-                  <td className="py-4 text-center">
-                    <span className="px-3 py-1 bg-white/5 rounded-full text-[10px] font-black text-white/75">
+                  <td className="py-3 pr-4 text-center">
+                    <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 font-semibold tabular-nums">
                       {product.units_sold}
                     </span>
                   </td>
-                  <td className="py-4 text-right text-xs font-black text-gold-vibrant">
+                  <td className="py-3 text-right font-bold text-slate-900 tabular-nums">
                     {formatCurrency(product.revenue, 0)}
                   </td>
                 </tr>
@@ -491,61 +416,62 @@ const Dashboard = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Recent Order Logs + Guest Feedback */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-        <div className="xl:col-span-2 glass-card p-8 rounded-[40px] border border-white/10 bg-black/40">
-          <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+      {/* Recent Orders + Customer Feedback */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div className="xl:col-span-8 bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
+          <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-2xl font-serif font-black italic text-white uppercase">Recent Order Logs</h2>
-              <p className="text-[10px] font-black text-white/25 uppercase tracking-[0.3em]">
-                Latest 15 Transactions (Click to inspect)
-              </p>
+              <h2 className="text-sm font-bold text-slate-900">Recent Orders</h2>
+              <p className="text-xs text-slate-500">Click any row to view itemized receipt</p>
             </div>
-            <button
-              onClick={downloadOrderLogsPDF}
-              disabled={downloading}
-              className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black text-white/60 uppercase tracking-widest hover:bg-white/10 hover:text-white transition-all"
-            >
-              <Download size={12} /> {downloading ? 'Preparing...' : 'Full Audit PDF'}
-            </button>
+            {onNavigate && (
+              <button
+                onClick={() => onNavigate('history')}
+                className="text-xs font-semibold text-amber-600 hover:text-amber-700"
+              >
+                View All →
+              </button>
+            )}
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-white/10 text-[10px] font-black text-white/30 uppercase tracking-[0.25em]">
-                  <th className="pb-4">Trace ID</th>
-                  <th className="pb-4">Date & Time</th>
-                  <th className="pb-4 text-center">Status</th>
-                  <th className="pb-4 text-right">Volume</th>
+                <tr className="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th className="py-2.5 pr-3 font-semibold">Order ID</th>
+                  <th className="py-2.5 pr-3 font-semibold">Date &amp; Time</th>
+                  <th className="py-2.5 pr-3 font-semibold">Payment</th>
+                  <th className="py-2.5 pr-3 font-semibold text-center">Status</th>
+                  <th className="py-2.5 font-semibold text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-slate-100">
                 {orders.map((order) => (
                   <tr
                     key={order.id}
                     onClick={() => viewOrderDetails(order)}
-                    className="hover:bg-white/[0.04] transition-all cursor-pointer"
+                    className="hover:bg-slate-50 cursor-pointer"
                   >
-                    <td className="py-3.5 text-xs font-black text-gold-vibrant">
+                    <td className="py-3 pr-3 font-bold text-amber-700">
                       #ORD-{String(order.id).padStart(3, '0')}
                     </td>
-                    <td className="py-3.5 text-[11px] font-semibold text-white/60">
+                    <td className="py-3 pr-3 text-slate-600">
                       {order.order_date} •{' '}
                       {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </td>
-                    <td className="py-3.5 text-center">
+                    <td className="py-3 pr-3 uppercase text-[11px] text-slate-500">{order.payment_method}</td>
+                    <td className="py-3 pr-3 text-center">
                       <span
-                        className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest border ${
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
                           order.status === 'cancelled'
-                            ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                            : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                            ? 'bg-red-50 text-red-700 border border-red-200'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         }`}
                       >
                         {order.status}
                       </span>
                     </td>
-                    <td className="py-3.5 text-right font-serif italic text-white font-black text-sm">
+                    <td className="py-3 text-right font-bold text-slate-900 tabular-nums">
                       {formatCurrency(order.total_price, 0)}
                     </td>
                   </tr>
@@ -555,26 +481,22 @@ const Dashboard = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="glass-card p-8 rounded-[40px] border border-white/10 bg-black/40">
-          <h2 className="text-2xl font-serif font-black italic text-white uppercase mb-1">Guest Pulse</h2>
-          <p className="text-[10px] font-black text-white/25 uppercase tracking-[0.3em] mb-6">
-            Recent Customer Feedback
-          </p>
-          <div className="space-y-4">
+        <div className="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-5 shadow-2xs">
+          <h2 className="text-sm font-bold text-slate-900 mb-1">Recent Customer Feedback</h2>
+          <p className="text-xs text-slate-500 mb-4">Latest ratings from guests</p>
+          <div className="space-y-3">
             {socialIntel.length === 0 ? (
-              <p className="text-xs text-white/35">No feedback received yet.</p>
+              <p className="text-xs text-slate-400">No feedback received yet.</p>
             ) : (
-              socialIntel.map((fb) => (
-                <div key={fb.id} className="bg-white/[0.03] border border-white/5 rounded-2xl p-4 space-y-2">
+              socialIntel.slice(0, 5).map((fb) => (
+                <div key={fb.id} className="border border-slate-100 bg-slate-50 rounded-lg p-3 space-y-1">
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-white">{fb.customer_name}</span>
-                    <div className="flex items-center gap-1 text-gold-vibrant text-xs font-black">
+                    <span className="text-xs font-semibold text-slate-900">{fb.customer_name}</span>
+                    <span className="text-xs font-bold text-amber-600 flex items-center gap-1">
                       <Star size={12} fill="currentColor" /> {fb.rating}/5
-                    </div>
+                    </span>
                   </div>
-                  <p className="text-[11px] text-white/55 leading-relaxed">
-                    {fb.comment || 'No written comment.'}
-                  </p>
+                  <p className="text-xs text-slate-600 line-clamp-2">{fb.comment || 'No comment'}</p>
                 </div>
               ))
             )}
@@ -582,86 +504,59 @@ const Dashboard = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Order Details Modal */}
-      <AnimatePresence>
-        {isModalOpen && selectedOrder && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-2xl"
-            />
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.92, opacity: 0 }}
-              className="relative w-full max-w-xl bg-[#0C0C0C] border border-white/10 rounded-[36px] overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
-            >
-              <div className="p-8 border-b border-white/5 flex justify-between items-center">
-                <div>
-                  <span className="text-[10px] font-black text-gold-vibrant uppercase tracking-[0.4em]">
-                    #ORD-{String(selectedOrder.id).padStart(3, '0')}
-                  </span>
-                  <h3 className="text-2xl font-serif font-black italic text-white mt-1">
-                    {selectedOrder.order_date}
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setIsModalOpen(false)}
-                  className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white"
-                >
-                  <X size={18} />
-                </button>
+      {/* Order Detail Modal */}
+      {isModalOpen && selectedOrder && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+          <div onClick={() => setIsModalOpen(false)} className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" />
+          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div className="p-5 border-b border-slate-200 flex justify-between items-center">
+              <div>
+                <span className="text-xs font-bold text-amber-700">#ORD-{String(selectedOrder.id).padStart(3, '0')}</span>
+                <h3 className="text-lg font-bold text-slate-900">{selectedOrder.order_date}</h3>
               </div>
-
-              <div className="flex-1 overflow-y-auto p-8 space-y-3">
-                {modalItems.length === 0 ? (
-                  <p className="text-center text-xs text-white/40 py-8">Loading items...</p>
-                ) : (
-                  modalItems.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="flex justify-between items-center bg-white/[0.03] p-4 rounded-2xl border border-white/5 text-xs"
-                    >
-                      <div>
-                        <span className="font-bold text-white uppercase block">{item.name}</span>
-                        <span className="text-white/40">
-                          Qty: {item.quantity} × {formatCurrency(item.unit_price, 0)}
-                        </span>
-                      </div>
-                      <span className="font-black text-gold-vibrant">
-                        {formatCurrency(item.quantity * item.unit_price, 0)}
-                      </span>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto space-y-2.5 flex-1">
+              {modalItems.length === 0 ? (
+                <p className="text-center text-xs text-slate-400 py-8">Loading items...</p>
+              ) : (
+                modalItems.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex justify-between items-center p-3 rounded-xl border border-slate-100 bg-slate-50 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900">{item.name}</p>
+                      <p className="text-slate-500">
+                        {item.quantity} × {formatCurrency(item.unit_price, 0)}
+                      </p>
                     </div>
-                  ))
-                )}
-              </div>
-
-              <div className="p-8 bg-white/[0.02] border-t border-white/5 flex justify-between items-center">
-                <div>
-                  <span className="text-[10px] font-black text-white/35 uppercase tracking-widest block">
-                    Total Settlement
-                  </span>
-                  <p className="text-3xl font-serif font-black italic text-white">
-                    {formatCurrency(selectedOrder.total_price, 0)}
-                  </p>
-                </div>
-                <span
-                  className={`px-3.5 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border ${
-                    selectedOrder.status === 'cancelled'
-                      ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                      : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                  }`}
-                >
-                  {selectedOrder.status}
+                    <span className="font-bold text-slate-900 tabular-nums">
+                      {formatCurrency(item.quantity * item.unit_price, 0)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="p-5 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
+              <div>
+                <span className="text-xs text-slate-500 block">Total Paid</span>
+                <span className="text-2xl font-bold text-slate-900 tabular-nums">
+                  {formatCurrency(selectedOrder.total_price, 0)}
                 </span>
               </div>
-            </motion.div>
+              <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase bg-emerald-100 text-emerald-800">
+                {selectedOrder.status}
+              </span>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 };

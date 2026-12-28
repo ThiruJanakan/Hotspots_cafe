@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  FileText,
   Download,
   FileSpreadsheet,
   CalendarDays,
@@ -78,15 +77,10 @@ const ReportsCenter = () => {
     }
 
     const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.setTextColor(184, 150, 87);
+    doc.setFontSize(18);
     doc.text('MR. SHAKERS — DAILY SALES REPORT', 14, 20);
-    doc.setFontSize(9);
-    doc.setTextColor(90);
-    doc.text(`Range: ${startDate || 'Start'} to ${endDate || 'Latest'} | Generated: ${new Date().toLocaleString()}`, 14, 28);
-
     autoTable(doc, {
-      startY: 35,
+      startY: 30,
       head: [['Date', 'Orders', 'Units', 'Discounts', 'Net Sales', 'Costs', 'Cashflow']],
       body: days.map((d) => [
         d.date,
@@ -98,7 +92,7 @@ const ReportsCenter = () => {
         formatCurrency(d.net_cashflow, 0)
       ]),
       theme: 'grid',
-      headStyles: { fillColor: [184, 150, 87], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
       styles: { fontSize: 8.5 }
     });
     doc.save(`mr-shakers-daily-sales-${today}.pdf`);
@@ -117,8 +111,7 @@ const ReportsCenter = () => {
     }
 
     const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.setTextColor(184, 150, 87);
+    doc.setFontSize(18);
     doc.text(`MR. SHAKERS — WEEKLY REPORT (${period.label})`, 14, 20);
     autoTable(doc, {
       startY: 28,
@@ -132,7 +125,7 @@ const ReportsCenter = () => {
         ['Margin', `${summary.profitMarginPercent}%`]
       ],
       theme: 'grid',
-      headStyles: { fillColor: [184, 150, 87], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
       styles: { fontSize: 9 }
     });
     autoTable(doc, {
@@ -148,7 +141,7 @@ const ReportsCenter = () => {
         formatCurrency(d.profit, 0)
       ]),
       theme: 'grid',
-      headStyles: { fillColor: [30, 30, 30], textColor: [238, 193, 112] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
       styles: { fontSize: 8.5 }
     });
     doc.save(`mr-shakers-weekly-${period.weekStart}.pdf`);
@@ -167,8 +160,7 @@ const ReportsCenter = () => {
     }
 
     const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.setTextColor(184, 150, 87);
+    doc.setFontSize(18);
     doc.text(`MR. SHAKERS — MONTHLY P&L (${period.label})`, 14, 20);
     autoTable(doc, {
       startY: 28,
@@ -183,7 +175,7 @@ const ReportsCenter = () => {
         ['Profit Margin', `${summary.profitMarginPercent}%`]
       ],
       theme: 'grid',
-      headStyles: { fillColor: [184, 150, 87], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
       styles: { fontSize: 9 }
     });
     if (dailyBreakdown.length > 0) {
@@ -199,7 +191,7 @@ const ReportsCenter = () => {
           formatCurrency(d.profit, 0)
         ]),
         theme: 'grid',
-        headStyles: { fillColor: [30, 30, 30], textColor: [238, 193, 112] },
+        headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
         styles: { fontSize: 8.5 }
       });
     }
@@ -222,8 +214,7 @@ const ReportsCenter = () => {
     }
 
     const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.setTextColor(184, 150, 87);
+    doc.setFontSize(18);
     doc.text('MR. SHAKERS — STOCK PURCHASES REPORT', 14, 20);
     autoTable(doc, {
       startY: 30,
@@ -238,7 +229,7 @@ const ReportsCenter = () => {
         formatCurrency(p.total_amount, 0)
       ]),
       theme: 'grid',
-      headStyles: { fillColor: [184, 150, 87], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
       styles: { fontSize: 8.5 }
     });
     doc.save(`mr-shakers-purchases-${today}.pdf`);
@@ -260,8 +251,7 @@ const ReportsCenter = () => {
     }
 
     const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.setTextColor(184, 150, 87);
+    doc.setFontSize(18);
     doc.text('MR. SHAKERS — OPERATING EXPENSES REPORT', 14, 20);
     autoTable(doc, {
       startY: 30,
@@ -275,7 +265,7 @@ const ReportsCenter = () => {
         formatCurrency(e.amount, 0)
       ]),
       theme: 'grid',
-      headStyles: { fillColor: [184, 150, 87], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
       styles: { fontSize: 8.5 }
     });
     doc.save(`mr-shakers-expenses-${today}.pdf`);
@@ -294,8 +284,7 @@ const ReportsCenter = () => {
     }
 
     const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.setTextColor(184, 150, 87);
+    doc.setFontSize(18);
     doc.text('MR. SHAKERS — ITEM MASTER CATALOG', 14, 20);
     autoTable(doc, {
       startY: 30,
@@ -310,7 +299,7 @@ const ReportsCenter = () => {
         i.is_available ? 'Active' : 'Unavailable'
       ]),
       theme: 'grid',
-      headStyles: { fillColor: [184, 150, 87], textColor: [0, 0, 0] },
+      headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255] },
       styles: { fontSize: 8.5 }
     });
     doc.save(`mr-shakers-item-catalog-${today}.pdf`);
@@ -324,15 +313,14 @@ const ReportsCenter = () => {
     if (!detailedOrders.length) throw new Error('No orders found in selected date range.');
 
     const doc = new jsPDF();
-    doc.setFontSize(20);
-    doc.setTextColor(184, 150, 87);
+    doc.setFontSize(18);
     doc.text('MR. SHAKERS — FULL ORDER TRANSACTION ARCHIVE', 14, 20);
     const body = [];
     detailedOrders.forEach((order) => {
       body.push([
-        { content: `#ORD-${String(order.id).padStart(3, '0')}`, styles: { fontStyle: 'bold', fillColor: [242, 242, 242] } },
-        { content: `${order.order_date} (${order.payment_method})`, styles: { fillColor: [242, 242, 242] } },
-        { content: `Total: ${formatCurrency(order.total_price, 0)}`, colSpan: 2, styles: { fontStyle: 'bold', halign: 'right', fillColor: [242, 242, 242] } }
+        { content: `#ORD-${String(order.id).padStart(3, '0')}`, styles: { fontStyle: 'bold', fillColor: [241, 245, 249] } },
+        { content: `${order.order_date} (${order.payment_method})`, styles: { fillColor: [241, 245, 249] } },
+        { content: `Total: ${formatCurrency(order.total_price, 0)}`, colSpan: 2, styles: { fontStyle: 'bold', halign: 'right', fillColor: [241, 245, 249] } }
       ]);
       order.items.forEach((it) => {
         body.push([
@@ -352,7 +340,7 @@ const ReportsCenter = () => {
     {
       key: 'daily',
       title: 'Daily Sales History Report',
-      desc: 'Day-by-day orders, units sold, net sales, costs & net cashflow across selected dates.',
+      desc: 'Day-by-day orders, units sold, net sales, costs & net cashflow.',
       icon: CalendarDays,
       onPdf: () => runReport('daily-pdf', () => generateDailySalesReport('pdf')),
       onCsv: () => runReport('daily-csv', () => generateDailySalesReport('csv'))
@@ -360,7 +348,7 @@ const ReportsCenter = () => {
     {
       key: 'weekly',
       title: 'Weekly Performance Report',
-      desc: `Monday–Sunday summary, daily breakdown & expenses for the week of ${weekAnchor}.`,
+      desc: `Mon–Sun summary, daily breakdown & expenses for week of ${weekAnchor}.`,
       icon: CalendarRange,
       onPdf: () => runReport('weekly-pdf', () => generateWeeklyReport('pdf')),
       onCsv: () => runReport('weekly-csv', () => generateWeeklyReport('csv'))
@@ -368,7 +356,7 @@ const ReportsCenter = () => {
     {
       key: 'monthly',
       title: 'Monthly Profit & Loss Report',
-      desc: `Revenue, stock purchases, operating expenses & margin for ${MONTHS[monthNum - 1]} ${monthYear}.`,
+      desc: `Revenue, stock purchases, expenses & margin for ${MONTHS[monthNum - 1]} ${monthYear}.`,
       icon: BarChart2,
       onPdf: () => runReport('monthly-pdf', () => generateMonthlyReport('pdf')),
       onCsv: () => runReport('monthly-csv', () => generateMonthlyReport('csv'))
@@ -376,7 +364,7 @@ const ReportsCenter = () => {
     {
       key: 'purchases',
       title: 'Stock Purchases Report',
-      desc: 'Itemized stock & ingredient intakes, suppliers, quantities & unit costs in date range.',
+      desc: 'Itemized stock intakes, suppliers, quantities & unit costs.',
       icon: ShoppingBag,
       onPdf: () => runReport('purchases-pdf', () => generatePurchasesReport('pdf')),
       onCsv: () => runReport('purchases-csv', () => generatePurchasesReport('csv'))
@@ -384,15 +372,15 @@ const ReportsCenter = () => {
     {
       key: 'expenses',
       title: 'Operating Expenses Report',
-      desc: 'Rent, utilities, salaries, marketing & vendor outflows in selected date range.',
+      desc: 'Rent, utilities, salaries & vendor outflows in date range.',
       icon: Receipt,
       onPdf: () => runReport('expenses-pdf', () => generateExpensesReport('pdf')),
       onCsv: () => runReport('expenses-csv', () => generateExpensesReport('csv'))
     },
     {
       key: 'catalog',
-      title: 'Item Master & Price Catalog',
-      desc: 'Complete active item list with selling prices, cost prices, stock levels & availability.',
+      title: 'Item Master Catalog',
+      desc: 'Complete active item list with prices, cost prices & stock levels.',
       icon: Package,
       onPdf: () => runReport('catalog-pdf', () => generateItemCatalogReport('pdf')),
       onCsv: () => runReport('catalog-csv', () => generateItemCatalogReport('csv'))
@@ -400,7 +388,7 @@ const ReportsCenter = () => {
     {
       key: 'orders-audit',
       title: 'Full Transactional Order Audit',
-      desc: 'Line-by-line itemized order history archive for accounting and verification.',
+      desc: 'Line-by-line itemized order archive for accounting.',
       icon: ClipboardList,
       onPdf: () => runReport('orders-pdf', generateFullOrdersAudit),
       onCsv: null
@@ -408,23 +396,16 @@ const ReportsCenter = () => {
   ];
 
   return (
-    <div className="space-y-8 pb-24 max-w-[1600px] mx-auto">
+    <div className="space-y-5">
       <div>
-        <span className="text-[9px] font-black text-gold/50 uppercase tracking-[0.5em] block mb-2">
-          Executive Document Exports
-        </span>
-        <h1 className="text-4xl md:text-5xl font-serif font-black italic text-white uppercase tracking-tighter leading-none">
-          Report <span className="text-gold-vibrant not-italic">Generations.</span>
-        </h1>
-        <p className="text-white/40 text-xs uppercase tracking-[0.25em] mt-2">
-          Generate PDF statements and CSV spreadsheets across sales, stock, expenses & profits
-        </p>
+        <h2 className="text-lg font-bold text-slate-900">Report Generator</h2>
+        <p className="text-xs text-slate-500">Export PDF statements and CSV spreadsheets across all store modules</p>
       </div>
 
-      {/* Global Parameters */}
-      <div className="glass-card p-6 rounded-[28px] border border-white/10 grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="space-y-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-gold-vibrant block">
+      {/* Parameter Bar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <span className="text-[11px] font-semibold text-slate-600 block mb-1.5">
             Date Range (Daily / Purchases / Expenses / Audit)
           </span>
           <div className="grid grid-cols-2 gap-2">
@@ -432,33 +413,31 @@ const ReportsCenter = () => {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs outline-none"
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs outline-none"
             />
           </div>
         </div>
 
-        <div className="space-y-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-gold-vibrant block">
+        <div>
+          <span className="text-[11px] font-semibold text-slate-600 block mb-1.5">
             Weekly Report Date (Any Day in Week)
           </span>
           <input
             type="date"
             value={weekAnchor}
             onChange={(e) => setWeekAnchor(e.target.value)}
-            className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none"
+            className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs outline-none"
           />
         </div>
 
-        <div className="space-y-2">
-          <span className="text-[10px] font-black uppercase tracking-widest text-gold-vibrant block">
-            Monthly P&L Period
-          </span>
+        <div>
+          <span className="text-[11px] font-semibold text-slate-600 block mb-1.5">Monthly P&amp;L Period</span>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
@@ -466,15 +445,15 @@ const ReportsCenter = () => {
               max="2100"
               value={monthYear}
               onChange={(e) => setMonthYear(Number(e.target.value))}
-              className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs outline-none"
             />
             <select
               value={monthNum}
               onChange={(e) => setMonthNum(Number(e.target.value))}
-              className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none"
+              className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs outline-none"
             >
               {MONTHS.map((m, idx) => (
-                <option key={m} value={idx + 1} className="bg-black">
+                <option key={m} value={idx + 1}>
                   {m}
                 </option>
               ))}
@@ -483,47 +462,37 @@ const ReportsCenter = () => {
         </div>
       </div>
 
-      {/* Report Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      {/* Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {reportCards.map((card) => (
           <div
             key={card.key}
-            className="glass-card p-7 rounded-[32px] border border-white/10 flex flex-col justify-between gap-6"
+            className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between gap-4 shadow-2xs"
           >
             <div>
-              <div className="w-12 h-12 rounded-2xl bg-gold-vibrant/10 border border-gold-vibrant/25 flex items-center justify-center text-gold-vibrant mb-4">
-                <card.icon size={22} />
+              <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center mb-3">
+                <card.icon size={19} />
               </div>
-              <h3 className="text-xl font-serif font-black italic text-white mb-2 flex items-center gap-2">
-                {card.title}
-              </h3>
-              <p className="text-xs text-white/45 leading-relaxed">{card.desc}</p>
+              <h3 className="text-sm font-bold text-slate-900 mb-1">{card.title}</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">{card.desc}</p>
             </div>
 
-            <div className="flex gap-3 pt-2 border-t border-white/5">
+            <div className="flex gap-2 pt-3 border-t border-slate-100">
               <button
                 onClick={card.onPdf}
                 disabled={Boolean(busyKey)}
-                className="flex-1 py-3 rounded-xl bg-gold-vibrant text-black text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:brightness-110 disabled:opacity-50"
+                className="flex-1 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
-                {busyKey === `${card.key}-pdf` ? (
-                  <Loader2 size={13} className="animate-spin" />
-                ) : (
-                  <Download size={13} />
-                )}
+                {busyKey === `${card.key}-pdf` ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
                 PDF
               </button>
               {card.onCsv && (
                 <button
                   onClick={card.onCsv}
                   disabled={Boolean(busyKey)}
-                  className="flex-1 py-3 rounded-xl bg-white/5 border border-white/10 text-white/75 hover:text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="flex-1 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
-                  {busyKey === `${card.key}-csv` ? (
-                    <Loader2 size={13} className="animate-spin" />
-                  ) : (
-                    <FileSpreadsheet size={13} />
-                  )}
+                  {busyKey === `${card.key}-csv` ? <Loader2 size={13} className="animate-spin" /> : <FileSpreadsheet size={13} />}
                   CSV
                 </button>
               )}

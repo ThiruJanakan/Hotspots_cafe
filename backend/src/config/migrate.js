@@ -1,23 +1,6 @@
 const db = require('./db');
 const { hashPassword } = require('../utils/auth');
 
-const DEFAULT_SEED_IMAGES = {
-  'Midnight Silk Milkshake': 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?w=800&q=80',
-  'Snow cap Milkshake': 'https://images.unsplash.com/photo-1579954115545-a95591f28be0?w=800&q=80',
-  'Straw Bae Milkshake': 'https://images.unsplash.com/photo-1543648973-1eb94629e7a6?w=800&q=80',
-  'Mr. Milo Milkshake': 'https://images.unsplash.com/photo-1553784183-7764d27195f1?w=800&q=80',
-  'Liquid Gold Milkshake': 'https://images.unsplash.com/photo-1510629954389-c1e0da47d414?w=800&q=80',
-  'Golden nuts Milkshake': 'https://images.unsplash.com/photo-1596434446638-349071424aa4?w=800&q=80',
-  'Coco Moon': 'https://images.unsplash.com/photo-1562911791-c7a94dc602a8?w=800&q=80',
-  'Berry Bless': 'https://images.unsplash.com/photo-1619158403521-ed979ab0aa68?w=800&q=80',
-  'Mango Muse': 'https://images.unsplash.com/photo-1596434446638-349071424aa4?w=800&q=80',
-  'Cloud Nine': 'https://images.unsplash.com/photo-1579954115545-a95591f28be0?w=800&q=80',
-  'Boba Milo': 'https://images.unsplash.com/photo-1553784183-7764d27195f1?w=800&q=80',
-  'Single Poori': 'https://images.unsplash.com/photo-1626132646529-500637532537?w=800&q=80',
-  'Pack of 5 Poories': 'https://images.unsplash.com/photo-1626132646529-500637532537?w=800&q=80',
-  'Pack of 6 Poories': 'https://images.unsplash.com/photo-1626132646529-500637532537?w=800&q=80'
-};
-
 async function columnExists(tableName, columnName) {
   const [rows] = await db.query(
     `SELECT COUNT(*) AS cnt
@@ -54,14 +37,9 @@ async function ensureSchema() {
   await addColumnIfMissing('products', 'sku', 'VARCHAR(64) NULL DEFAULT NULL');
   await addColumnIfMissing('products', 'deleted_at', 'TIMESTAMP NULL DEFAULT NULL');
 
-  // Repair legacy null values caused by previous update bug
+  // Repair legacy null values and clear external Unsplash URLs that trigger CSP errors
   await db.query('UPDATE products SET is_available = TRUE WHERE is_available IS NULL');
-  for (const [name, url] of Object.entries(DEFAULT_SEED_IMAGES)) {
-    await db.query(
-      'UPDATE products SET image_url = ? WHERE name = ? AND (image_url IS NULL OR image_url = "" OR image_url = "default.png")',
-      [url, name]
-    );
-  }
+  await db.query("UPDATE products SET image_url = NULL WHERE image_url LIKE 'https://images.unsplash.com%' OR image_url = 'default.png'");
 
   // 4. Orders columns & soft-handling
   await addColumnIfMissing('orders', 'discount_amount', 'DECIMAL(10, 2) NOT NULL DEFAULT 0.00');

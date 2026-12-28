@@ -1,165 +1,43 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&display=swap');
+@import "tailwindcss";
 
 :root {
-  --black: #0a0a0a;
-  --black-pure: #000000;
-  --black-soft: #0f0f0f;
-  --gold: #c5a059;
-  --gold-vibrant: #eec170;
-  --gold-muted: #8e7a4f;
-  --gold-deep: #5d4b2d;
-  --white: #ffffff;
-  --white-soft: #fcfcfc;
-  
-  /* Tailwind v4 Auto-discovered Colors */
-  --color-gold: #c5a059;
-  --color-gold-vibrant: #eec170;
-  --color-black: #050505;
-  --color-black-soft: #0a0a0a;
-
-  --transition-slow: all 1.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-medium: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-fast: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-
-  --shadow-gold: 0 0 50px -10px rgba(197, 160, 89, 0.3);
-  --shadow-deep: 0 30px 60px -12px rgba(0, 0, 0, 0.5);
+  --pos-bg: #f1f5f9;
+  --pos-surface: #ffffff;
+  --pos-sidebar: #0f172a;
+  --pos-accent: #d97706;
 }
 
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  font-family: 'Outfit', sans-serif;
-  background-color: var(--black);
-  color: var(--white);
-  line-height: 1.6;
-  overflow-x: hidden;
+  margin: 0;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background-color: var(--pos-bg);
+  color: #0f172a;
 }
 
-h1, h2, h3, h4, .font-serif {
-  font-family: 'Playfair Display', serif;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-@import "tailwindcss";
-
-/* --- Premium Utilities --- */
-
-.text-gradient-gold {
-  background: linear-gradient(135deg, #8e7a4f 0%, #c5a059 25%, #eec170 50%, #c5a059 75%, #8e7a4f 100%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shine 8s linear infinite;
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-@keyframes shine {
-  to { background-position: 200% center; }
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.glass-navbar {
-  background: rgba(5, 5, 5, 0.4);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.glass-card {
-  background: rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  transition: var(--transition-medium);
-}
-
-.glass-card:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(238, 193, 112, 0.4);
-  box-shadow: var(--shadow-deep), 0 30px 100px -20px rgba(0, 0, 0, 0.8), 0 0 50px -10px rgba(238, 193, 112, 0.2);
-}
-
-.gold-glow {
-  filter: drop-shadow(0 0 15px rgba(197, 160, 89, 0.4));
-}
-
-.mask-radial {
-  mask-image: radial-gradient(circle, black, transparent 80%);
-}
-
-.noise-bg {
-  position: relative;
-}
-
-.noise-bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-  opacity: 0.03;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.parallax-bg {
-  transform: translateZ(0);
-  will-change: transform;
-}
-
-.stagger-reveal > * {
-  opacity: 0;
-  transform: translateY(20px);
-}
-
-.btn-gold {
-  background: var(--gold);
-  color: var(--black);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  padding: 1rem 2.5rem;
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
   border-radius: 9999px;
-  position: relative;
-  overflow: hidden;
-  transition: var(--transition-fast);
 }
 
-.btn-gold::after {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent);
-  transform: rotate(45deg);
-  transition: 0.8s;
-}
-
-.btn-gold:hover::after {
-  left: 120%;
-}
-
-.btn-gold:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px -5px rgba(197, 160, 89, 0.4);
-}
-
-.selection-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 2rem;
-}
-
-@media (min-width: 1024px) {
-  .selection-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  
-  .selection-grid > :nth-child(even) {
-    transform: translateY(40px);
-  }
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }

@@ -1,4 +1,10 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const DEFAULT_API_URL =
+  typeof window !== 'undefined'
+    ? `${window.location.protocol}//${window.location.hostname}:5000/api`
+    : 'http://localhost:5000/api';
+
+export const API_BASE_URL = import.meta.env.VITE_API_URL || DEFAULT_API_URL;
+export const HEALTH_URL = `${API_BASE_URL.replace(/\/api\/?$/, '')}/health`;
 
 const TOKEN_KEY = 'mr_shakers_token';
 const USER_KEY = 'mr_shakers_user';

@@ -1,68 +1,60 @@
 import React, { useState, useEffect } from 'react';
 import {
+  LayoutDashboard,
   ShoppingCart,
-  Settings,
-  LogOut,
-  PieChart,
-  Users,
   Box,
-  CalendarDays,
-  CalendarRange,
-  BarChart2,
+  History,
   Receipt,
-  ShoppingBag,
-  FileText,
+  ShieldCheck,
   MessageSquareHeart,
+  LogOut,
+  Settings,
   X,
   Menu,
+  Store,
   KeyRound,
-  ShieldCheck
+  User
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
 import Dashboard from './components/Admin/Dashboard';
 import MenuManagement from './components/Admin/MenuManagement';
-import DailySalesHistory from './components/Admin/DailySalesHistory';
-import WeeklyReport from './components/Admin/WeeklyReport';
-import MonthlyReport from './components/Admin/MonthlyReport';
+import HistoryHub from './components/Admin/HistoryHub';
 import PurchasesExpenses from './components/Admin/PurchasesExpenses';
-import ReportsCenter from './components/Admin/ReportsCenter';
 import UserManagement from './components/Admin/UserManagement';
 import FeedbackHub from './components/Admin/FeedbackHub';
 import POSTerminal from './components/POS/POSTerminal';
 import Login from './components/Auth/Login';
 import FeedbackForm from './components/Customer/FeedbackForm';
-import LandingPage from './components/Landing/LandingPage';
 import { UIProvider } from './components/Common/UIProvider';
 import { useUI } from './components/Common/UIContext';
+import { PWAInstallButton, OfflineBanner } from './components/Common/PWAStatus';
 import { apiRequest, clearAuthSession, getAuthToken, getStoredUser, setAuthSession } from './utils/api';
 
-const MANAGEMENT_VIEWS = [
-  'dashboard',
-  'pos',
-  'daily-sales',
-  'weekly-report',
-  'monthly-report',
-  'purchases',
-  'expenses',
-  'menu',
-  'reports',
-  'users',
-  'feedback-hub'
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'pos', label: 'Sales (POS)', icon: ShoppingCart },
+  { id: 'menu', label: 'Item Master', icon: Box },
+  { id: 'history', label: 'History & Reports', icon: History },
+  { id: 'expenses', label: 'Expenses & Stock', icon: Receipt },
+  { id: 'users', label: 'User Management', icon: ShieldCheck },
+  { id: 'feedback-hub', label: 'Feedback', icon: MessageSquareHeart }
 ];
+
+const VALID_TABS = new Set(NAV_ITEMS.map((t) => t.id));
 
 const AppContent = () => {
   const { notify, confirmAction } = useUI();
   const [activeView, setActiveView] = useState(() => {
     const hash = window.location.hash.replace('#/', '');
-    return hash || 'dashboard';
+    return VALID_TABS.has(hash) ? hash : 'dashboard';
   });
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [user, setUser] = useState(() => getStoredUser());
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getAuthToken()));
   const [authChecking, setAuthChecking] = useState(true);
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  // Settings Modal (Change Password)
+  // Password modal
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [pwSaving, setPwSaving] = useState(false);
@@ -102,7 +94,7 @@ const AppContent = () => {
       clearAuthSession();
       setIsAuthenticated(false);
       setUser(null);
-      notify.warning('Your session expired. Please log in again.');
+      notify.warning('Session expired. Please sign in again.');
     };
     window.addEventListener('mr-shakers-unauthorized', onUnauthorized);
     return () => window.removeEventListener('mr-shakers-unauthorized', onUnauthorized);
@@ -111,41 +103,55 @@ const AppContent = () => {
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash.replace('#/', '');
-      if (hash) setActiveView(hash);
+      if (hash === 'feedback') {
+        setActiveView('feedback');
+      } else if (VALID_TABS.has(hash)) {
+        setActiveView(hash);
+      }
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   useEffect(() => {
-    window.location.hash = `#/${activeView}`;
-  }, [activeView]);
+    window.location.hash = isAuthenticated ? `#/${activeView}` : '#/login';
+  }, [activeView, isAuthenticated]);
+
+  const navigateTo = (viewId) => {
+    if (viewId === 'feedback') {
+      setActiveView('feedback');
+    } else {
+      setActiveView(VALID_TABS.has(viewId) ? viewId : 'dashboard');
+    }
+    setIsMobileMenuOpen(false);
+  };
 
   const handleLoginSuccess = (loggedInUser) => {
     setUser(loggedInUser);
     setIsAuthenticated(true);
-    if (!MANAGEMENT_VIEWS.includes(activeView)) {
+    if (!VALID_TABS.has(activeView)) {
       setActiveView('dashboard');
     }
-    notify.success(`Welcome back, ${loggedInUser?.full_name || loggedInUser?.username}!`);
+    notify.success(`Signed in as ${loggedInUser?.full_name || loggedInUser?.username}`);
   };
 
   const handleLogout = async () => {
     const ok = await confirmAction({
       title: 'Sign Out?',
-      message: 'End your current portal session?',
+      message: 'End your current POS session and return to the login portal?',
       confirmLabel: 'Sign Out'
     });
     if (!ok) return;
     try {
       await apiRequest('/auth/logout', { method: 'POST' });
     } catch {
-      // Ignore logout network error
+      // Ignore logout network errors
     }
     clearAuthSession();
     setIsAuthenticated(false);
     setUser(null);
-    notify.info('Signed out safely.');
+    setIsMobileMenuOpen(false);
+    notify.info('Signed out.');
   };
 
   const handleChangePassword = async (e) => {
@@ -173,321 +179,245 @@ const AppContent = () => {
     }
   };
 
-  const menuSections = [
-    {
-      heading: 'Operations',
-      items: [
-        { id: 'dashboard', label: 'Dashboard', icon: PieChart },
-        { id: 'pos', label: 'POS Terminal', icon: ShoppingCart },
-        { id: 'menu', label: 'Item Master', icon: Box },
-        { id: 'purchases', label: 'Stock Purchases', icon: ShoppingBag },
-        { id: 'expenses', label: 'Expenses', icon: Receipt }
-      ]
-    },
-    {
-      heading: 'Reports & History',
-      items: [
-        { id: 'daily-sales', label: 'Daily Sales', icon: CalendarDays },
-        { id: 'weekly-report', label: 'Weekly Report', icon: CalendarRange },
-        { id: 'monthly-report', label: 'Monthly Report', icon: BarChart2 },
-        { id: 'reports', label: 'Report Center', icon: FileText }
-      ]
-    },
-    {
-      heading: 'Administration',
-      items: [
-        { id: 'users', label: 'User Management', icon: ShieldCheck },
-        { id: 'feedback-hub', label: 'Feedback Hub', icon: MessageSquareHeart }
-      ]
-    }
-  ];
-
-  // Public Views
-  if (activeView === 'landing') {
-    return (
-      <LandingPage
-        onAdminLogin={() => setActiveView('dashboard')}
-        onFeedback={() => setActiveView('feedback')}
-      />
-    );
-  }
-
-  if (activeView === 'feedback') {
-    return (
-      <FeedbackForm
-        onCancel={() => setActiveView(isAuthenticated ? 'feedback-hub' : 'landing')}
-        onSubmitted={() => setActiveView(isAuthenticated ? 'feedback-hub' : 'landing')}
-      />
-    );
-  }
-
   if (authChecking) {
     return (
-      <div className="h-screen w-full bg-black flex items-center justify-center">
-        <p className="text-[10px] font-black uppercase tracking-[0.7em] text-gold-vibrant animate-pulse">
-          Verifying Session...
-        </p>
+      <div className="h-screen w-full bg-slate-100 flex items-center justify-center">
+        <p className="text-sm font-semibold text-slate-600">Checking session...</p>
       </div>
     );
   }
 
   if (!isAuthenticated) {
-    return <Login onLogin={handleLoginSuccess} onBack={() => setActiveView('landing')} />;
+    return <Login onLogin={handleLoginSuccess} />;
   }
 
-  const renderView = () => {
-    switch (activeView) {
-      case 'dashboard':
-        return <Dashboard onNavigate={setActiveView} />;
-      case 'pos':
-        return <POSTerminal />;
-      case 'daily-sales':
-        return <DailySalesHistory onJumpToPOS={() => setActiveView('pos')} />;
-      case 'weekly-report':
-        return <WeeklyReport />;
-      case 'monthly-report':
-        return <MonthlyReport />;
-      case 'purchases':
-        return <PurchasesExpenses defaultTab="purchases" />;
-      case 'expenses':
-        return <PurchasesExpenses defaultTab="expenses" />;
-      case 'menu':
-        return <MenuManagement />;
-      case 'reports':
-        return <ReportsCenter />;
-      case 'users':
-        return <UserManagement currentUser={user} />;
-      case 'feedback-hub':
-        return <FeedbackHub onOpenCustomerForm={() => setActiveView('feedback')} />;
-      default:
-        return <Dashboard onNavigate={setActiveView} />;
-    }
-  };
+  if (activeView === 'feedback') {
+    return (
+      <FeedbackForm
+        onCancel={() => navigateTo('feedback-hub')}
+        onSubmitted={() => navigateTo('feedback-hub')}
+      />
+    );
+  }
 
-  return (
-    <div className="flex h-screen bg-black overflow-hidden font-sans selection:bg-gold-vibrant/30">
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-gold-vibrant/5 blur-[120px] rounded-full animate-pulse" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-gold-vibrant/5 blur-[120px] rounded-full" />
+  const activeNavLabel = NAV_ITEMS.find((n) => n.id === activeView)?.label || 'Dashboard';
+
+  const renderSidebarContent = (collapsed = false, isMobile = false) => (
+    <>
+      <div className="h-14 px-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold shrink-0">
+            <Store size={19} />
+          </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <h1 className="text-sm font-extrabold tracking-tight text-white truncate leading-none">
+                MR. SHAKERS
+              </h1>
+              <span className="text-[11px] text-amber-400 font-medium">POS Terminal</span>
+            </div>
+          )}
+        </div>
+        {isMobile && (
+          <button
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            aria-label="Close menu"
+          >
+            <X size={18} />
+          </button>
+        )}
       </div>
 
-      {/* Sidebar */}
-      <aside
-        className={`${
-          isSidebarOpen ? 'w-72' : 'w-24'
-        } bg-black/40 backdrop-blur-3xl border-r border-white/5 transition-all duration-500 flex flex-col z-30 relative shadow-2xl overflow-hidden shrink-0`}
-      >
-        <div className="p-7 pb-4 relative">
-          <div className="flex items-center gap-4">
-            <div
-              onClick={() => setActiveView('landing')}
-              title="View Customer Landing Page"
-              className="w-12 h-12 bg-gold-vibrant rounded-2xl flex items-center justify-center text-black shadow-[0_0_30px_rgba(238,193,112,0.4)] gold-glow cursor-pointer hover:scale-105 transition-transform shrink-0"
+      <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto scrollbar-thin">
+        {NAV_ITEMS.map((item) => {
+          const active = activeView === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => navigateTo(item.id)}
+              title={collapsed ? item.label : undefined}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-semibold transition ${
+                active
+                  ? 'bg-amber-500 text-slate-950 shadow-xs'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              } ${collapsed && 'justify-center px-0'}`}
             >
-              <span className="font-serif font-black text-2xl italic tracking-tighter">MS</span>
-            </div>
-            {isSidebarOpen && (
-              <div className="flex flex-col">
-                <h1 className="text-white font-serif font-black italic text-2xl tracking-tighter leading-none">
-                  Shakers
-                </h1>
-                <span className="text-[8px] text-white/35 font-black uppercase tracking-[0.5em] mt-1.5 italic">
-                  Operations
-                </span>
-              </div>
-            )}
+              <item.icon size={17} className="shrink-0" />
+              {!collapsed && <span className="truncate">{item.label}</span>}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="p-3 border-t border-slate-800 space-y-2.5 shrink-0">
+        <div
+          className={`flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-slate-800/70 ${
+            collapsed && 'justify-center px-0'
+          }`}
+        >
+          <div className="w-7 h-7 rounded-md bg-slate-700 flex items-center justify-center text-amber-400 shrink-0">
+            <User size={14} />
           </div>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-white truncate">{user?.full_name || user?.username}</p>
+              <p className="text-[10px] text-amber-400 uppercase font-semibold">{user?.role}</p>
+            </div>
+          )}
         </div>
 
-        <nav className="flex-1 px-4 py-2 space-y-5 overflow-y-auto scrollbar-hide">
-          {menuSections.map((section) => (
-            <div key={section.heading} className="space-y-1.5">
-              {isSidebarOpen && (
-                <p className="text-[9px] font-black text-white/20 uppercase tracking-[0.35em] px-3 mb-2">
-                  {section.heading}
-                </p>
-              )}
-              {section.items.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => setActiveView(item.id)}
-                  title={!isSidebarOpen ? item.label : undefined}
-                  className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-2xl transition-all duration-300 group relative ${
-                    activeView === item.id
-                      ? 'bg-gold-vibrant text-black shadow-[0_10px_25px_rgba(238,193,112,0.2)] gold-glow'
-                      : 'text-white/45 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <item.icon size={17} className={activeView === item.id ? 'stroke-[2.5px]' : 'opacity-70'} />
-                  {isSidebarOpen && (
-                    <span className="text-[10px] font-black uppercase tracking-[0.18em] italic text-left">
-                      {item.label}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          ))}
-        </nav>
-
-        <div className="p-5 border-t border-white/5 bg-black/20 relative z-10">
-          <div
-            className={`flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] border border-white/5 ${
-              !isSidebarOpen && 'justify-center'
-            }`}
+        <div className={`flex gap-1.5 ${collapsed && 'flex-col'}`}>
+          <button
+            onClick={() => {
+              setIsMobileMenuOpen(false);
+              setSettingsOpen(true);
+            }}
+            title="Password Settings"
+            className="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center gap-1.5 text-xs font-medium"
           >
-            <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-              <Users size={16} className="text-gold-vibrant" />
-            </div>
-            {isSidebarOpen && (
-              <div className="flex flex-col flex-1 min-w-0">
-                <span className="text-[11px] text-white font-black truncate uppercase tracking-tight">
-                  {user?.full_name || user?.username || 'Manager'}
-                </span>
-                <p className="text-[8px] text-gold-vibrant/70 font-black uppercase tracking-widest truncate">
-                  {user?.role || 'manager'}
-                </p>
-              </div>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-2.5 mt-3">
-            <button
-              onClick={() => setSettingsOpen(true)}
-              title="Change Password"
-              className="h-10 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-white/40 hover:text-gold-vibrant hover:bg-gold-vibrant/10 transition-all"
-            >
-              <Settings size={15} />
-            </button>
-            <button
-              onClick={handleLogout}
-              title="Sign Out"
-              className="h-10 rounded-xl bg-red-500/5 border border-red-500/15 flex items-center justify-center text-red-400/70 hover:text-white hover:bg-red-500 transition-all"
-            >
-              <LogOut size={15} />
-            </button>
-          </div>
+            <Settings size={14} />
+            {!collapsed && <span>Security</span>}
+          </button>
+          <button
+            onClick={handleLogout}
+            title="Sign Out"
+            className="flex-1 py-2 rounded-lg bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white flex items-center justify-center gap-1.5 text-xs font-medium transition"
+          >
+            <LogOut size={14} />
+            {!collapsed && <span>Logout</span>}
+          </button>
         </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex h-screen bg-slate-100 text-slate-900 overflow-hidden">
+      {/* Desktop Sidebar (Hidden on mobile so mobile gets 100% screen width) */}
+      <aside
+        className={`hidden md:flex flex-col shrink-0 bg-slate-900 text-white border-r border-slate-800 transition-all duration-200 ${
+          isDesktopSidebarOpen ? 'w-56' : 'w-16'
+        }`}
+      >
+        {renderSidebarContent(!isDesktopSidebarOpen, false)}
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 relative flex flex-col overflow-hidden">
-        <header className="h-20 bg-black/40 backdrop-blur-2xl border-b border-white/5 flex justify-between items-center px-8 md:px-12 z-20 shrink-0">
-          <div className="flex items-center gap-6">
+      {/* Mobile Slide-Over Navigation Drawer */}
+      {isMobileMenuOpen && (
+        <div className="fixed inset-0 z-[260] md:hidden flex">
+          <div
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+          />
+          <aside className="relative w-64 max-w-[80vw] h-full bg-slate-900 text-white flex flex-col shadow-2xl z-10">
+            {renderSidebarContent(false, true)}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <OfflineBanner />
+        <header className="h-14 bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* Mobile Menu Button */}
             <button
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-all"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="md:hidden p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              aria-label="Open menu"
             >
-              {isSidebarOpen ? <X size={18} /> : <Menu size={18} />}
+              <Menu size={19} />
             </button>
-            <div>
-              <span className="text-[8px] font-black text-gold/50 uppercase tracking-[0.45em] block">
-                Active Hub
-              </span>
-              <h2 className="text-2xl capitalize text-white font-bold tracking-tight leading-none">
-                {activeView.replace(/-/g, ' ')}
-              </h2>
+
+            {/* Desktop Collapse Button */}
+            <button
+              onClick={() => setIsDesktopSidebarOpen((v) => !v)}
+              className="hidden md:inline-flex p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+              title="Toggle Sidebar"
+            >
+              <Menu size={18} />
+            </button>
+
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-sm font-bold text-slate-900 truncate">{activeNavLabel}</span>
+              <span className="hidden sm:inline-block text-xs text-slate-400">• Downtown Branch #01</span>
             </div>
           </div>
 
-          <div className="hidden sm:flex items-center gap-8">
-            <div className="text-right">
-              <p className="text-[8px] font-black text-white/30 uppercase tracking-[0.4em] mb-1">
-                Operating Location
-              </p>
-              <p className="font-bold text-white text-sm leading-none">Downtown Branch #01</p>
-            </div>
-            <div className="h-8 w-px bg-white/10" />
-            <div className="text-right">
-              <p className="text-[8px] font-black text-gold-vibrant uppercase tracking-[0.4em] mb-1">
-                Live Session
-              </p>
-              <p className="text-[10px] text-white/50 font-black uppercase tracking-widest">
-                {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} •{' '}
-                {currentTime.toLocaleDateString([], { month: 'short', day: '2-digit' }).toUpperCase()}
-              </p>
-            </div>
+          <div className="flex items-center gap-2.5 text-xs text-slate-500 shrink-0">
+            <PWAInstallButton />
+            <span className="font-medium tabular-nums hidden xs:inline sm:inline">
+              {currentTime.toLocaleDateString([], { month: 'short', day: '2-digit' })} •{' '}
+              {currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto p-8 md:p-12 relative z-10 scrollbar-hide">{renderView()}</div>
-      </main>
-
-      {/* Account Password Settings Modal */}
-      <AnimatePresence>
-        {settingsOpen && (
-          <div className="fixed inset-0 z-[250] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSettingsOpen(false)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-xl"
-            />
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              className="relative w-full max-w-md bg-[#0C0C0C] border border-white/10 rounded-[36px] p-8 shadow-2xl space-y-6"
-            >
-              <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-serif font-black italic text-white uppercase">Portal Security</h3>
-                <button
-                  onClick={() => setSettingsOpen(false)}
-                  className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              <form onSubmit={handleChangePassword} className="space-y-4">
-                <h4 className="text-xs font-black uppercase tracking-widest text-gold-vibrant flex items-center gap-2">
-                  <KeyRound size={14} /> Change My Password
-                </h4>
-                <input
-                  type="password"
-                  placeholder="Current Password"
-                  value={pwForm.currentPassword}
-                  onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-xs text-white outline-none"
-                />
-                <input
-                  type="password"
-                  placeholder="New Password (min 6 characters)"
-                  value={pwForm.newPassword}
-                  onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-xs text-white outline-none"
-                />
-                <input
-                  type="password"
-                  placeholder="Confirm New Password"
-                  value={pwForm.confirmPassword}
-                  onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
-                  className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-xs text-white outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={pwSaving}
-                  className="w-full py-3.5 rounded-xl bg-gold-vibrant text-black text-[10px] font-black uppercase tracking-widest"
-                >
-                  {pwSaving ? 'Updating...' : 'Update Password'}
-                </button>
-              </form>
-
-              {user?.role === 'manager' && (
-                <button
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    setActiveView('users');
-                  }}
-                  className="w-full py-3 rounded-xl bg-white/5 border border-white/10 text-white/75 hover:text-gold-vibrant text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2"
-                >
-                  <ShieldCheck size={14} /> Open User Management
-                </button>
-              )}
-            </motion.div>
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 scrollbar-thin">
+          <div className={activeView === 'pos' ? 'h-full' : 'hidden'}>
+            <POSTerminal isActive={activeView === 'pos'} />
           </div>
-        )}
-      </AnimatePresence>
+
+          {activeView === 'dashboard' && <Dashboard onNavigate={navigateTo} />}
+          {activeView === 'menu' && <MenuManagement />}
+          {activeView === 'history' && <HistoryHub onJumpToPOS={() => navigateTo('pos')} />}
+          {activeView === 'expenses' && <PurchasesExpenses defaultTab="purchases" />}
+          {activeView === 'users' && <UserManagement currentUser={user} />}
+          {activeView === 'feedback-hub' && (
+            <FeedbackHub onOpenCustomerForm={() => navigateTo('feedback')} />
+          )}
+        </main>
+      </div>
+
+      {/* Password Settings Modal */}
+      {settingsOpen && (
+        <div className="fixed inset-0 z-[280] flex items-center justify-center p-4">
+          <div onClick={() => setSettingsOpen(false)} className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" />
+          <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl space-y-5">
+            <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+              <h3 className="text-lg font-bold text-slate-900">Account Security</h3>
+              <button onClick={() => setSettingsOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-700">
+                <X size={16} />
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                <KeyRound size={14} className="text-amber-600" /> Change Password
+              </h4>
+              <input
+                type="password"
+                placeholder="Current Password"
+                value={pwForm.currentPassword}
+                onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm outline-none"
+              />
+              <input
+                type="password"
+                placeholder="New Password (min 6 characters)"
+                value={pwForm.newPassword}
+                onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm outline-none"
+              />
+              <input
+                type="password"
+                placeholder="Confirm New Password"
+                value={pwForm.confirmPassword}
+                onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm outline-none"
+              />
+              <button
+                type="submit"
+                disabled={pwSaving}
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {pwSaving ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

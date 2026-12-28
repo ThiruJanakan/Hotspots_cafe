@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertTriangle, Info, XCircle, X } from 'lucide-react';
 import { UIContext } from './UIContext';
 
@@ -31,7 +30,7 @@ export const UIProvider = ({ children }) => {
     message = 'Are you sure you want to proceed?',
     confirmLabel = 'Confirm',
     cancelLabel = 'Cancel',
-    variant = 'gold'
+    variant = 'primary'
   } = {}) => {
     return new Promise((resolve) => {
       setConfirmState({
@@ -53,17 +52,17 @@ export const UIProvider = ({ children }) => {
   };
 
   const iconMap = {
-    success: <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />,
-    error: <XCircle size={18} className="text-red-400 shrink-0" />,
-    warning: <AlertTriangle size={18} className="text-amber-400 shrink-0" />,
-    info: <Info size={18} className="text-gold-vibrant shrink-0" />
+    success: <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />,
+    error: <XCircle size={18} className="text-red-600 shrink-0" />,
+    warning: <AlertTriangle size={18} className="text-amber-600 shrink-0" />,
+    info: <Info size={18} className="text-blue-600 shrink-0" />
   };
 
-  const borderMap = {
-    success: 'border-emerald-500/30 bg-[#0B1410]/95',
-    error: 'border-red-500/30 bg-[#160B0B]/95',
-    warning: 'border-amber-500/30 bg-[#171209]/95',
-    info: 'border-gold-vibrant/30 bg-[#12100A]/95'
+  const styleMap = {
+    success: 'border-emerald-200 bg-white text-slate-800',
+    error: 'border-red-200 bg-white text-slate-800',
+    warning: 'border-amber-200 bg-white text-slate-800',
+    info: 'border-blue-200 bg-white text-slate-800'
   };
 
   return (
@@ -71,73 +70,56 @@ export const UIProvider = ({ children }) => {
       {children}
 
       {/* Toast Stack */}
-      <div className="fixed bottom-6 right-6 z-[300] flex flex-col gap-3 max-w-sm w-full pointer-events-none px-4 sm:px-0">
-        <AnimatePresence>
-          {toasts.map((t) => (
-            <motion.div
-              key={t.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 40, scale: 0.95 }}
-              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border backdrop-blur-2xl shadow-2xl ${borderMap[t.type]}`}
+      <div className="fixed bottom-5 right-5 z-[300] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-lg ${styleMap[t.type]}`}
+          >
+            <div className="mt-0.5">{iconMap[t.type]}</div>
+            <p className="text-xs font-medium leading-relaxed flex-1">{t.message}</p>
+            <button
+              onClick={() => removeToast(t.id)}
+              className="text-slate-400 hover:text-slate-700"
+              aria-label="Close notification"
             >
-              <div className="mt-0.5">{iconMap[t.type]}</div>
-              <p className="text-xs font-semibold text-white/90 leading-relaxed flex-1">{t.message}</p>
-              <button
-                onClick={() => removeToast(t.id)}
-                className="text-white/30 hover:text-white transition-colors"
-                aria-label="Close notification"
-              >
-                <X size={14} />
-              </button>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+              <X size={14} />
+            </button>
+          </div>
+        ))}
       </div>
 
       {/* Confirmation Modal */}
-      <AnimatePresence>
-        {confirmState && (
-          <div className="fixed inset-0 z-[350] flex items-center justify-center p-6">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => handleConfirmClose(false)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-xl"
-            />
-            <motion.div
-              initial={{ scale: 0.92, opacity: 0, y: 16 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.92, opacity: 0, y: 16 }}
-              className="relative w-full max-w-md bg-[#0E0E0E] border border-white/10 rounded-[32px] p-8 shadow-[0_40px_100px_rgba(0,0,0,0.9)]"
-            >
-              <h3 className="text-2xl font-serif font-black italic text-white uppercase tracking-tight mb-3">
-                {confirmState.title}
-              </h3>
-              <p className="text-xs text-white/60 leading-relaxed mb-8">{confirmState.message}</p>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => handleConfirmClose(false)}
-                  className="flex-1 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 text-[10px] font-black uppercase tracking-widest transition-all"
-                >
-                  {confirmState.cancelLabel}
-                </button>
-                <button
-                  onClick={() => handleConfirmClose(true)}
-                  className={`flex-1 py-3.5 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                    confirmState.variant === 'danger'
-                      ? 'bg-red-500 text-white hover:bg-red-600'
-                      : 'bg-gold-vibrant text-black hover:brightness-110'
-                  }`}
-                >
-                  {confirmState.confirmLabel}
-                </button>
-              </div>
-            </motion.div>
+      {confirmState && (
+        <div className="fixed inset-0 z-[350] flex items-center justify-center p-4">
+          <div
+            onClick={() => handleConfirmClose(false)}
+            className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"
+          />
+          <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-slate-900 mb-2">{confirmState.title}</h3>
+            <p className="text-sm text-slate-600 leading-relaxed mb-6">{confirmState.message}</p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => handleConfirmClose(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold"
+              >
+                {confirmState.cancelLabel}
+              </button>
+              <button
+                onClick={() => handleConfirmClose(true)}
+                className={`px-4 py-2.5 rounded-xl text-xs font-semibold text-white ${
+                  confirmState.variant === 'danger'
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : 'bg-slate-900 hover:bg-slate-800'
+                }`}
+              >
+                {confirmState.confirmLabel}
+              </button>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </UIContext.Provider>
   );
 };
