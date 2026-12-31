@@ -19,9 +19,8 @@ import {
   CartesianGrid,
   Legend
 } from 'recharts';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiRequest, formatCurrency } from '../../utils/api';
+import { loadPdfTools } from '../../utils/pdfExport';
 import { useUI } from '../Common/UIContext';
 
 const MONTHS = [
@@ -94,8 +93,9 @@ const MonthlyReport = () => {
     fetchReport();
   }, [fetchReport]);
 
-  const exportMonthlyPDF = () => {
+  const exportMonthlyPDF = async () => {
     if (!report) return;
+    const { jsPDF, autoTable } = await loadPdfTools();
     const doc = new jsPDF();
     const { period, summary, expenseBreakdown, dailyBreakdown } = report;
 

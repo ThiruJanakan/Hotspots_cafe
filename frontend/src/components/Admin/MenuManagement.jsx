@@ -14,9 +14,8 @@ import {
   EyeOff,
   Download
 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiRequest, formatCurrency, getTodayDateStr } from '../../utils/api';
+import { loadPdfTools } from '../../utils/pdfExport';
 import { useUI } from '../Common/UIContext';
 
 const EMPTY_FORM = {
@@ -320,8 +319,9 @@ const MenuManagement = () => {
     }
   };
 
-  const exportCatalogPDF = () => {
+  const exportCatalogPDF = async () => {
     const activeItems = products.filter((p) => !p.deleted_at);
+    const { jsPDF, autoTable } = await loadPdfTools();
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — ITEM MASTER CATALOG', 14, 20);

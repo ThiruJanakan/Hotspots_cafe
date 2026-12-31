@@ -14,16 +14,25 @@ import {
   Smartphone,
   X
 } from 'lucide-react';
-import { apiRequest, formatCurrency, getTodayDateStr } from '../../utils/api';
+import { apiRequest, formatCurrency, getCachedApi, getTodayDateStr } from '../../utils/api';
 import { useUI } from '../Common/UIContext';
+
+const POS_PRODUCTS_PATH = '/products?type=sellable&availableOnly=true';
+const POS_CATEGORIES_PATH = '/categories';
 
 const POSTerminal = ({ isActive = true }) => {
   const { notify } = useUI();
-  const [products, setProducts] = useState([]);
-  const [categoriesList, setCategoriesList] = useState([]);
+  const [products, setProducts] = useState(() => {
+    const cached = getCachedApi(POS_PRODUCTS_PATH);
+    return Array.isArray(cached) ? cached : [];
+  });
+  const [categoriesList, setCategoriesList] = useState(() => {
+    const cached = getCachedApi(POS_CATEGORIES_PATH);
+    return Array.isArray(cached) ? cached : [];
+  });
   const [activeCategory, setActiveCategory] = useState('All');
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !Array.isArray(getCachedApi(POS_PRODUCTS_PATH)));
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Mobile Menu vs Cart switcher (< lg screens)
@@ -46,11 +55,14 @@ const POSTerminal = ({ isActive = true }) => {
   const [quickSaving, setQuickSaving] = useState(false);
 
   const fetchProducts = useCallback(async () => {
-    setLoading(true);
+    setProducts((prev) => {
+      if (prev.length === 0) setLoading(true);
+      return prev;
+    });
     try {
       const [prodData, catData] = await Promise.all([
-        apiRequest('/products?type=sellable&availableOnly=true'),
-        apiRequest('/categories')
+        apiRequest(POS_PRODUCTS_PATH),
+        apiRequest(POS_CATEGORIES_PATH)
       ]);
       setProducts(Array.isArray(prodData) ? prodData : []);
       setCategoriesList(Array.isArray(catData) ? catData : []);
@@ -59,7 +71,6 @@ const POSTerminal = ({ isActive = true }) => {
       }
     } catch (error) {
       notify.error(error.message || 'Failed to load sellable items.');
-      setProducts([]);
     } finally {
       setLoading(false);
     }
@@ -341,19 +352,19 @@ const POSTerminal = ({ isActive = true }) => {
                     }`}
                   >
                     {inCart && (
-                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold tabular-nums">
+                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-xs font-bold tabular-nums">
                         ×{inCart.quantity}
                       </span>
                     )}
                     <div>
-                      <span className="inline-block text-[10px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded mb-2">
+                      <span className="inline-block text-xs font-semibold uppercase tracking-wider text-slate-600 bg-slate-100 px-2 py-0.5 rounded mb-2">
                         {product.category_name || 'Item'}
                       </span>
                       <h3 className="text-sm font-bold text-slate-900 group-hover:text-amber-700 leading-snug line-clamp-2 mb-1 pr-6">
                         {product.name}
                       </h3>
                       {product.description && (
-                        <p className="text-[11px] text-slate-500 line-clamp-2 mb-2.5">{product.description}</p>
+                        <p className="text-xs text-slate-600 line-clamp-2 mb-2.5">{product.description}</p>
                       )}
                     </div>
 

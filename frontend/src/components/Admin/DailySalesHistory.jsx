@@ -22,9 +22,8 @@ import {
   Tooltip,
   CartesianGrid
 } from 'recharts';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiRequest, formatCurrency, getTodayDateStr } from '../../utils/api';
+import { loadPdfTools } from '../../utils/pdfExport';
 import { useUI } from '../Common/UIContext';
 
 const DailySalesHistory = ({ onJumpToPOS }) => {
@@ -176,7 +175,8 @@ const DailySalesHistory = ({ onJumpToPOS }) => {
     URL.revokeObjectURL(url);
   };
 
-  const exportDailyHistoryPDF = () => {
+  const exportDailyHistoryPDF = async () => {
+    const { jsPDF, autoTable } = await loadPdfTools();
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — DAILY SALES HISTORY', 14, 20);
@@ -203,8 +203,9 @@ const DailySalesHistory = ({ onJumpToPOS }) => {
     doc.save(`mr-shakers-daily-sales-${getTodayDateStr()}.pdf`);
   };
 
-  const exportSingleDayPDF = () => {
+  const exportSingleDayPDF = async () => {
     if (!dayDetails) return;
+    const { jsPDF, autoTable } = await loadPdfTools();
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text(`MR. SHAKERS — DAY REPORT (${dayDetails.date})`, 14, 20);

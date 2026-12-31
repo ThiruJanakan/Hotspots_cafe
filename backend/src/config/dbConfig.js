@@ -93,7 +93,7 @@ function assertVercelDatabaseConfigured() {
  */
 function buildPostgresConfig() {
   const connStr = getPostgresConnectionString();
-  const defaultLimit = process.env.VERCEL ? 5 : 10;
+  const defaultLimit = process.env.VERCEL ? 8 : 10;
   const rejectUnauthorized =
     String(process.env.DB_SSL_REJECT_UNAUTHORIZED || '').toLowerCase() === 'true';
 

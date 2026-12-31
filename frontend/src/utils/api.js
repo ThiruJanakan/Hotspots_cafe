@@ -5,6 +5,11 @@ export const HEALTH_URL = `${API_BASE_URL}/health`;
 
 const TOKEN_KEY = 'mr_shakers_token';
 const USER_KEY = 'mr_shakers_user';
+const CACHE_PREFIX = 'mr_shakers_swr_v1:';
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+const memoryCache = new Map();
+const inflightGetRequests = new Map();
 
 export class ApiError extends Error {
   constructor(message, status, details = null) {
@@ -27,6 +32,87 @@ export function getStoredUser() {
   }
 }
 
+/**
+ * Synchronously validate whether the stored JWT + user appear unexpired locally
+ * so the UI can mount immediately while /auth/me verifies in the background.
+ */
+export function hasValidLocalSession() {
+  const token = getAuthToken();
+  const user = getStoredUser();
+  if (!token || !user) return false;
+
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (typeof payload.exp === 'number' && payload.exp <= Math.floor(Date.now() / 1000)) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isCacheableGet(path) {
+  return (
+    path.startsWith('/products') ||
+    path.startsWith('/categories') ||
+    path.startsWith('/analytics/') ||
+    path.startsWith('/orders') ||
+    path.startsWith('/purchases') ||
+    path.startsWith('/expenses') ||
+    path.startsWith('/feedback')
+  );
+}
+
+export function getCachedApi(path) {
+  const mem = memoryCache.get(path);
+  if (mem && Date.now() - mem.ts < CACHE_TTL_MS) {
+    return mem.data;
+  }
+
+  try {
+    const raw = sessionStorage.getItem(`${CACHE_PREFIX}${path}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || Date.now() - parsed.ts >= CACHE_TTL_MS) {
+      sessionStorage.removeItem(`${CACHE_PREFIX}${path}`);
+      return null;
+    }
+    memoryCache.set(path, parsed);
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedApi(path, data) {
+  const entry = { ts: Date.now(), data };
+  memoryCache.set(path, entry);
+  try {
+    sessionStorage.setItem(`${CACHE_PREFIX}${path}`, JSON.stringify(entry));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function clearApiCache() {
+  memoryCache.clear();
+  inflightGetRequests.clear();
+  try {
+    const keysToDelete = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(CACHE_PREFIX)) keysToDelete.push(k);
+    }
+    keysToDelete.forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function setAuthSession(token, user) {
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -37,6 +123,7 @@ export function clearAuthSession() {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem('isAdminAuthenticated');
+  clearApiCache();
 }
 
 export function getTodayDateStr() {
@@ -56,7 +143,7 @@ export function formatCurrency(value, decimals = 0) {
   })}`;
 }
 
-export async function apiRequest(path, options = {}) {
+async function executeFetch(path, options) {
   const {
     method = 'GET',
     body = undefined,
@@ -104,4 +191,31 @@ export async function apiRequest(path, options = {}) {
   }
 
   return data;
+}
+
+export async function apiRequest(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+
+  if (method !== 'GET') {
+    clearApiCache();
+    return executeFetch(path, options);
+  }
+
+  if (inflightGetRequests.has(path)) {
+    return inflightGetRequests.get(path);
+  }
+
+  const requestPromise = executeFetch(path, options)
+    .then((data) => {
+      if (options.cache !== false && isCacheableGet(path)) {
+        setCachedApi(path, data);
+      }
+      return data;
+    })
+    .finally(() => {
+      inflightGetRequests.delete(path);
+    });
+
+  inflightGetRequests.set(path, requestPromise);
+  return requestPromise;
 }

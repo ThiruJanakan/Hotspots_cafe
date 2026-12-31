@@ -269,51 +269,50 @@ class OrderRepository {
       expenseParams.push(endDate);
     }
 
-    const [orderRows] = await db.query(
-      `SELECT
-         DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d') AS date,
-         COUNT(*) AS total_orders,
-         SUM(CASE WHEN o.status != 'cancelled' THEN 1 ELSE 0 END) AS active_orders,
-         SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_orders,
-         COALESCE(SUM(CASE WHEN o.status != 'cancelled' THEN o.total_price ELSE 0 END), 0) AS net_sales,
-         COALESCE(SUM(CASE WHEN o.status != 'cancelled' THEN o.discount_amount ELSE 0 END), 0) AS discounts,
-         COALESCE(SUM(CASE WHEN o.status != 'cancelled' THEN (o.total_price + o.discount_amount) ELSE 0 END), 0) AS gross_sales
-       FROM orders o
-       WHERE ${orderConditions.join(' AND ')}
-       GROUP BY DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d')`,
-      orderParams
-    );
-
-    const [unitRows] = await db.query(
-      `SELECT
-         DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d') AS date,
-         COALESCE(SUM(oi.quantity), 0) AS units_sold
-       FROM orders o
-       JOIN order_items oi ON o.id = oi.order_id
-       WHERE ${orderConditions.join(' AND ')} AND o.status != 'cancelled'
-       GROUP BY DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d')`,
-      orderParams
-    );
-
-    const [purchaseRows] = await db.query(
-      `SELECT
-         DATE_FORMAT(p.purchase_date, '%Y-%m-%d') AS date,
-         COALESCE(SUM(p.total_amount), 0) AS purchase_cost
-       FROM purchases p
-       WHERE ${purchaseConditions.join(' AND ')}
-       GROUP BY DATE_FORMAT(p.purchase_date, '%Y-%m-%d')`,
-      purchaseParams
-    );
-
-    const [expenseRows] = await db.query(
-      `SELECT
-         DATE_FORMAT(e.expense_date, '%Y-%m-%d') AS date,
-         COALESCE(SUM(e.amount), 0) AS operating_expense
-       FROM expenses e
-       WHERE ${expenseConditions.join(' AND ')}
-       GROUP BY DATE_FORMAT(e.expense_date, '%Y-%m-%d')`,
-      expenseParams
-    );
+    const [[orderRows], [unitRows], [purchaseRows], [expenseRows]] = await Promise.all([
+      db.query(
+        `SELECT
+           DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d') AS date,
+           COUNT(*) AS total_orders,
+           SUM(CASE WHEN o.status != 'cancelled' THEN 1 ELSE 0 END) AS active_orders,
+           SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_orders,
+           COALESCE(SUM(CASE WHEN o.status != 'cancelled' THEN o.total_price ELSE 0 END), 0) AS net_sales,
+           COALESCE(SUM(CASE WHEN o.status != 'cancelled' THEN o.discount_amount ELSE 0 END), 0) AS discounts,
+           COALESCE(SUM(CASE WHEN o.status != 'cancelled' THEN (o.total_price + o.discount_amount) ELSE 0 END), 0) AS gross_sales
+         FROM orders o
+         WHERE ${orderConditions.join(' AND ')}
+         GROUP BY DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d')`,
+        orderParams
+      ),
+      db.query(
+        `SELECT
+           DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d') AS date,
+           COALESCE(SUM(oi.quantity), 0) AS units_sold
+         FROM orders o
+         JOIN order_items oi ON o.id = oi.order_id
+         WHERE ${orderConditions.join(' AND ')} AND o.status != 'cancelled'
+         GROUP BY DATE_FORMAT(COALESCE(o.order_date, DATE(o.created_at)), '%Y-%m-%d')`,
+        orderParams
+      ),
+      db.query(
+        `SELECT
+           DATE_FORMAT(p.purchase_date, '%Y-%m-%d') AS date,
+           COALESCE(SUM(p.total_amount), 0) AS purchase_cost
+         FROM purchases p
+         WHERE ${purchaseConditions.join(' AND ')}
+         GROUP BY DATE_FORMAT(p.purchase_date, '%Y-%m-%d')`,
+        purchaseParams
+      ),
+      db.query(
+        `SELECT
+           DATE_FORMAT(e.expense_date, '%Y-%m-%d') AS date,
+           COALESCE(SUM(e.amount), 0) AS operating_expense
+         FROM expenses e
+         WHERE ${expenseConditions.join(' AND ')}
+         GROUP BY DATE_FORMAT(e.expense_date, '%Y-%m-%d')`,
+        expenseParams
+      )
+    ]);
 
     const dayMap = new Map();
     const ensureDay = (dt) => {

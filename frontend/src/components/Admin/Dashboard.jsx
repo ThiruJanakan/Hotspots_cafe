@@ -22,14 +22,13 @@ import {
   CartesianGrid,
   Legend
 } from 'recharts';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { apiRequest, formatCurrency, getTodayDateStr } from '../../utils/api';
+import { apiRequest, formatCurrency, getCachedApi, getTodayDateStr } from '../../utils/api';
+import { loadPdfTools } from '../../utils/pdfExport';
 import { useUI } from '../Common/UIContext';
 
 const Dashboard = ({ onNavigate }) => {
   const { notify } = useUI();
-  const [summary, setSummary] = useState({
+  const [summary, setSummary] = useState(() => getCachedApi('/analytics/summary') || {
     totalRevenue: 0,
     totalOrders: 0,
     totalExpenses: 0,
@@ -44,15 +43,23 @@ const Dashboard = ({ onNavigate }) => {
     lowStockCount: 0,
     lowStockItems: []
   });
-  const [categoryVelocity, setCategoryVelocity] = useState([]);
-  const [productVelocity, setProductVelocity] = useState([]);
-  const [dailyTrend, setDailyTrend] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [socialIntel, setSocialIntel] = useState([]);
+  const [categoryVelocity, setCategoryVelocity] = useState(() => getCachedApi('/analytics/velocity') || []);
+  const [productVelocity, setProductVelocity] = useState(() => getCachedApi('/analytics/product-velocity') || []);
+  const [dailyTrend, setDailyTrend] = useState(() => {
+    const cached = getCachedApi('/orders/daily-history');
+    const days = Array.isArray(cached?.days) ? cached.days : [];
+    return [...days].slice(0, 14).reverse().map((d) => ({
+      date: d.date.slice(5),
+      sales: Number(d.net_sales) || 0,
+      costs: Number((d.purchase_cost || 0) + (d.operating_expense || 0))
+    }));
+  });
+  const [orders, setOrders] = useState(() => getCachedApi('/orders?limit=12') || []);
+  const [socialIntel, setSocialIntel] = useState(() => getCachedApi('/analytics/social') || []);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [modalItems, setModalItems] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !getCachedApi('/analytics/summary'));
   const [syncing, setSyncing] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -113,7 +120,8 @@ const Dashboard = ({ onNavigate }) => {
     }
   };
 
-  const downloadProductIntelligencePDF = () => {
+  const downloadProductIntelligencePDF = async () => {
+    const { jsPDF, autoTable } = await loadPdfTools();
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — PRODUCT PERFORMANCE REPORT', 14, 20);
@@ -142,7 +150,10 @@ const Dashboard = ({ onNavigate }) => {
   const downloadOrderLogsPDF = async () => {
     setDownloading(true);
     try {
-      const detailedOrders = await apiRequest('/orders/detailed');
+      const [detailedOrders, { jsPDF, autoTable }] = await Promise.all([
+        apiRequest('/orders/detailed'),
+        loadPdfTools()
+      ]);
       const doc = new jsPDF();
       doc.setFontSize(18);
       doc.text('MR. SHAKERS — TRANSACTION AUDIT', 14, 20);

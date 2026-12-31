@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -15,19 +15,33 @@ import {
   KeyRound,
   User
 } from 'lucide-react';
-import Dashboard from './components/Admin/Dashboard';
-import MenuManagement from './components/Admin/MenuManagement';
-import HistoryHub from './components/Admin/HistoryHub';
-import PurchasesExpenses from './components/Admin/PurchasesExpenses';
-import UserManagement from './components/Admin/UserManagement';
-import FeedbackHub from './components/Admin/FeedbackHub';
-import POSTerminal from './components/POS/POSTerminal';
-import Login from './components/Auth/Login';
-import FeedbackForm from './components/Customer/FeedbackForm';
 import { UIProvider } from './components/Common/UIProvider';
 import { useUI } from './components/Common/UIContext';
 import { PWAInstallButton, OfflineBanner } from './components/Common/PWAStatus';
-import { apiRequest, clearAuthSession, getAuthToken, getStoredUser, setAuthSession } from './utils/api';
+import {
+  apiRequest,
+  clearAuthSession,
+  getAuthToken,
+  getStoredUser,
+  hasValidLocalSession,
+  setAuthSession
+} from './utils/api';
+
+const Dashboard = lazy(() => import('./components/Admin/Dashboard'));
+const MenuManagement = lazy(() => import('./components/Admin/MenuManagement'));
+const HistoryHub = lazy(() => import('./components/Admin/HistoryHub'));
+const PurchasesExpenses = lazy(() => import('./components/Admin/PurchasesExpenses'));
+const UserManagement = lazy(() => import('./components/Admin/UserManagement'));
+const FeedbackHub = lazy(() => import('./components/Admin/FeedbackHub'));
+const POSTerminal = lazy(() => import('./components/POS/POSTerminal'));
+const Login = lazy(() => import('./components/Auth/Login'));
+const FeedbackForm = lazy(() => import('./components/Customer/FeedbackForm'));
+
+const ViewFallback = () => (
+  <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm font-medium text-slate-600">
+    Loading view...
+  </div>
+);
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -51,7 +65,7 @@ const AppContent = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [user, setUser] = useState(() => getStoredUser());
   const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getAuthToken()));
-  const [authChecking, setAuthChecking] = useState(true);
+  const [authChecking, setAuthChecking] = useState(() => Boolean(getAuthToken()) && !hasValidLocalSession());
   const [currentTime, setCurrentTime] = useState(new Date());
 
   // Password modal
@@ -188,15 +202,21 @@ const AppContent = () => {
   }
 
   if (!isAuthenticated) {
-    return <Login onLogin={handleLoginSuccess} />;
+    return (
+      <Suspense fallback={<div className="min-h-screen w-full bg-slate-100" />}>
+        <Login onLogin={handleLoginSuccess} />
+      </Suspense>
+    );
   }
 
   if (activeView === 'feedback') {
     return (
-      <FeedbackForm
-        onCancel={() => navigateTo('feedback-hub')}
-        onSubmitted={() => navigateTo('feedback-hub')}
-      />
+      <Suspense fallback={<div className="min-h-screen w-full bg-slate-100" />}>
+        <FeedbackForm
+          onCancel={() => navigateTo('feedback-hub')}
+          onSubmitted={() => navigateTo('feedback-hub')}
+        />
+      </Suspense>
     );
   }
 
@@ -333,19 +353,20 @@ const AppContent = () => {
             {/* Desktop Collapse Button */}
             <button
               onClick={() => setIsDesktopSidebarOpen((v) => !v)}
-              className="hidden md:inline-flex p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+              className="hidden md:inline-flex p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               title="Toggle Sidebar"
+              aria-label="Toggle Sidebar"
             >
               <Menu size={18} />
             </button>
 
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-sm font-bold text-slate-900 truncate">{activeNavLabel}</span>
-              <span className="hidden sm:inline-block text-xs text-slate-400">• Downtown Branch #01</span>
+              <span className="hidden sm:inline-block text-xs text-slate-600">• Downtown Branch #01</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 text-xs text-slate-500 shrink-0">
+          <div className="flex items-center gap-2.5 text-xs text-slate-600 shrink-0">
             <PWAInstallButton />
             <span className="font-medium tabular-nums hidden xs:inline sm:inline">
               {currentTime.toLocaleDateString([], { month: 'short', day: '2-digit' })} •{' '}
@@ -355,18 +376,20 @@ const AppContent = () => {
         </header>
 
         <main className="flex-1 overflow-y-auto p-3 sm:p-5 scrollbar-thin">
-          <div className={activeView === 'pos' ? 'h-full' : 'hidden'}>
-            <POSTerminal isActive={activeView === 'pos'} />
-          </div>
+          <Suspense fallback={<ViewFallback />}>
+            <div className={activeView === 'pos' ? 'h-full' : 'hidden'}>
+              <POSTerminal isActive={activeView === 'pos'} />
+            </div>
 
-          {activeView === 'dashboard' && <Dashboard onNavigate={navigateTo} />}
-          {activeView === 'menu' && <MenuManagement />}
-          {activeView === 'history' && <HistoryHub onJumpToPOS={() => navigateTo('pos')} />}
-          {activeView === 'expenses' && <PurchasesExpenses defaultTab="purchases" />}
-          {activeView === 'users' && <UserManagement currentUser={user} />}
-          {activeView === 'feedback-hub' && (
-            <FeedbackHub onOpenCustomerForm={() => navigateTo('feedback')} />
-          )}
+            {activeView === 'dashboard' && <Dashboard onNavigate={navigateTo} />}
+            {activeView === 'menu' && <MenuManagement />}
+            {activeView === 'history' && <HistoryHub onJumpToPOS={() => navigateTo('pos')} />}
+            {activeView === 'expenses' && <PurchasesExpenses defaultTab="purchases" />}
+            {activeView === 'users' && <UserManagement currentUser={user} />}
+            {activeView === 'feedback-hub' && (
+              <FeedbackHub onOpenCustomerForm={() => navigateTo('feedback')} />
+            )}
+          </Suspense>
         </main>
       </div>
 
@@ -377,7 +400,11 @@ const AppContent = () => {
           <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-2xl space-y-5">
             <div className="flex justify-between items-center pb-3 border-b border-slate-200">
               <h3 className="text-lg font-bold text-slate-900">Account Security</h3>
-              <button onClick={() => setSettingsOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-700">
+              <button
+                onClick={() => setSettingsOpen(false)}
+                className="p-1.5 text-slate-500 hover:text-slate-700"
+                aria-label="Close security settings"
+              >
                 <X size={16} />
               </button>
             </div>

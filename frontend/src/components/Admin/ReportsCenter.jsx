@@ -11,9 +11,8 @@ import {
   ClipboardList,
   Loader2
 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiRequest, formatCurrency, getTodayDateStr } from '../../utils/api';
+import { loadPdfTools } from '../../utils/pdfExport';
 import { useUI } from '../Common/UIContext';
 
 const MONTHS = [
@@ -76,6 +75,7 @@ const ReportsCenter = () => {
       return;
     }
 
+    const [{ jsPDF, autoTable }] = await Promise.all([loadPdfTools()]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — DAILY SALES REPORT', 14, 20);
@@ -110,6 +110,7 @@ const ReportsCenter = () => {
       return;
     }
 
+    const [{ jsPDF, autoTable }] = await Promise.all([loadPdfTools()]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text(`MR. SHAKERS — WEEKLY REPORT (${period.label})`, 14, 20);
@@ -159,6 +160,7 @@ const ReportsCenter = () => {
       return;
     }
 
+    const [{ jsPDF, autoTable }] = await Promise.all([loadPdfTools()]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text(`MR. SHAKERS — MONTHLY P&L (${period.label})`, 14, 20);
@@ -213,6 +215,7 @@ const ReportsCenter = () => {
       return;
     }
 
+    const [{ jsPDF, autoTable }] = await Promise.all([loadPdfTools()]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — STOCK PURCHASES REPORT', 14, 20);
@@ -250,6 +253,7 @@ const ReportsCenter = () => {
       return;
     }
 
+    const [{ jsPDF, autoTable }] = await Promise.all([loadPdfTools()]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — OPERATING EXPENSES REPORT', 14, 20);
@@ -283,6 +287,7 @@ const ReportsCenter = () => {
       return;
     }
 
+    const [{ jsPDF, autoTable }] = await Promise.all([loadPdfTools()]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — ITEM MASTER CATALOG', 14, 20);
@@ -312,6 +317,7 @@ const ReportsCenter = () => {
     const detailedOrders = await apiRequest(`/orders/detailed?${qs.toString()}`);
     if (!detailedOrders.length) throw new Error('No orders found in selected date range.');
 
+    const [{ jsPDF, autoTable }] = await Promise.all([loadPdfTools()]);
     const doc = new jsPDF();
     doc.setFontSize(18);
     doc.text('MR. SHAKERS — FULL ORDER TRANSACTION ARCHIVE', 14, 20);

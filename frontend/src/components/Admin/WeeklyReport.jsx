@@ -21,9 +21,8 @@ import {
   CartesianGrid,
   Legend
 } from 'recharts';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiRequest, formatCurrency, getTodayDateStr } from '../../utils/api';
+import { loadPdfTools } from '../../utils/pdfExport';
 import { useUI } from '../Common/UIContext';
 
 function shiftDateStr(dateStr, deltaDays) {
@@ -77,8 +76,9 @@ const WeeklyReport = () => {
     fetchReport(anchorDate);
   }, [anchorDate, fetchReport]);
 
-  const exportWeeklyPDF = () => {
+  const exportWeeklyPDF = async () => {
     if (!report) return;
+    const { jsPDF, autoTable } = await loadPdfTools();
     const doc = new jsPDF();
     const { period, summary, dailyBreakdown } = report;
 

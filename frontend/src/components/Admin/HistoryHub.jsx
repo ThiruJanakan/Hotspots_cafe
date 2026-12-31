@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import {
   CalendarDays,
   ClipboardList,
@@ -13,12 +13,19 @@ import {
   Archive,
   X
 } from 'lucide-react';
-import DailySalesHistory from './DailySalesHistory';
-import WeeklyReport from './WeeklyReport';
-import MonthlyReport from './MonthlyReport';
-import ReportsCenter from './ReportsCenter';
 import { apiRequest, formatCurrency } from '../../utils/api';
 import { useUI } from '../Common/UIContext';
+
+const DailySalesHistory = lazy(() => import('./DailySalesHistory'));
+const WeeklyReport = lazy(() => import('./WeeklyReport'));
+const MonthlyReport = lazy(() => import('./MonthlyReport'));
+const ReportsCenter = lazy(() => import('./ReportsCenter'));
+
+const ReportTabFallback = () => (
+  <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-600">
+    Loading report...
+  </div>
+);
 
 const OrderLogsPanel = () => {
   const { notify, confirmAction } = useUI();
@@ -345,11 +352,13 @@ const HistoryHub = ({ onJumpToPOS, defaultTab = 'daily' }) => {
         ))}
       </div>
 
-      {subTab === 'daily' && <DailySalesHistory onJumpToPOS={onJumpToPOS} />}
-      {subTab === 'orders' && <OrderLogsPanel />}
-      {subTab === 'weekly' && <WeeklyReport />}
-      {subTab === 'monthly' && <MonthlyReport />}
-      {subTab === 'reports' && <ReportsCenter />}
+      <Suspense fallback={<ReportTabFallback />}>
+        {subTab === 'daily' && <DailySalesHistory onJumpToPOS={onJumpToPOS} />}
+        {subTab === 'orders' && <OrderLogsPanel />}
+        {subTab === 'weekly' && <WeeklyReport />}
+        {subTab === 'monthly' && <MonthlyReport />}
+        {subTab === 'reports' && <ReportsCenter />}
+      </Suspense>
     </div>
   );
 };

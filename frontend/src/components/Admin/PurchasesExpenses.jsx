@@ -13,9 +13,8 @@ import {
   AlertTriangle,
   Download
 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiRequest, formatCurrency, getTodayDateStr } from '../../utils/api';
+import { loadPdfTools } from '../../utils/pdfExport';
 import { useUI } from '../Common/UIContext';
 
 const PURCHASE_CATEGORIES = ['Ingredients', 'Dairy & Mixes', 'Packaging', 'Beverage Stock', 'Equipment', 'Other'];
@@ -331,7 +330,8 @@ const PurchasesExpenses = ({ defaultTab = 'purchases' }) => {
     }
   };
 
-  const exportCurrentPDF = () => {
+  const exportCurrentPDF = async () => {
+    const { jsPDF, autoTable } = await loadPdfTools();
     const doc = new jsPDF();
     if (activeTab === 'purchases') {
       const rows = purchases.filter((p) => !p.deleted_at);
